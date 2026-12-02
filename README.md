@@ -55,3 +55,6 @@ timers, QoS guarantees and the energy cost of training/inference. It does not
 implement or validate a 3GPP protocol, predict real-world savings, or establish
 6G performance. In particular, backlog must be considered alongside efficiency;
 an energy-saving policy can defer traffic rather than serve it.
+# Green 6G RAN
+6G SA + AI deployments could consume two to three times more energy than current 5G networks if allows hardware refresh.
+
