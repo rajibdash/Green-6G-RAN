@@ -1,4 +1,4 @@
-# Green-6G-RAN
+# Green-6G-RAN. _Work In Progress_
 
 Energy efficiency (EE) in a radio access network depends on both delivered
 traffic and the energy consumed by the gNB and its UEs. Minimizing power alone
@@ -19,6 +19,7 @@ These are research directions, not a claim that every mechanism is mandated by
 3GPP or is available in every deployment. 3GPP NR specifications provide the
 existing context: [TS 38.300](https://www.3gpp.org/ftp/Specs/archive/38_series/38.300/)
 describes NR and NG-RAN, while
+
 [TS 38.321](https://www.3gpp.org/ftp/Specs/archive/38_series/38.321/)
 defines MAC procedures including DRX. Consult the relevant release and
 specification for actual behavior and configuration.
