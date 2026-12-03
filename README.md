@@ -6,6 +6,11 @@ can increase queueing delay or leave traffic unserved; comparisons should
 therefore include delivered traffic, backlog, energy and, where possible,
 latency and coverage.
 
+The perspectives:
+* 6G Radio - what we can offer and demonstrate low consumtion? New KPI informations. if L1/PHY (BB L1 Lower) compute is heavy due to AI-Native algo? is Radio using Neural receivers?
+* 6G Base station/gNB - UL and DL optimization to compress/reduce OFDM symbols?
+* AI-Based Energy Saving on node is applying legacy features based on monitroing current n/w traffic or predicting traffic volume in advance via AI algo.(Supported)
+
 ## Mechanisms and standardization
 
 | Area | Candidate mechanisms | Trade-offs and status |
