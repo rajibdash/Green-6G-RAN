@@ -82,13 +82,13 @@ import math
 
 
 # ==============================================================================
-# 1. CARRIER, TDD FRAME & gNB ANTENNA CONFIGURATION DATA MODELS
+# 1. 5G NR CARRIER INFO, TDD FRAME & gNB ANTENNA CONFIGURATION DATA MODELS
 # ==============================================================================
 
 @dataclass
 class CarrierProfile:
     """
-    Defines the 5G NR RF carrier, numerology (SCS), BWP size, and gNB receiver
+    Defines the 5G NR RF carrier info, numerology (SCS), BWP size, and gNB receiver
     hardware architecture.
     """
     name: str
