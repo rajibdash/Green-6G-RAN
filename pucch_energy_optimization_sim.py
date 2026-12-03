@@ -1,21 +1,23 @@
 #!/usr/bin/env python3
+
 """
 ================================================================================
 5G NR PUCCH Link-Budget & Energy-Efficiency Optimization Simulator
 ================================================================================
 
-AUTHOR:        5G RAN Systems & Energy Optimization Engineering
+AUTHOR:        Rajib Dash
 STANDARD REF:  3GPP TS 38.211 (Physical channels and modulation)
                3GPP TS 38.213 (Physical layer procedures for control)
                3GPP TS 38.101-1 (UE radio transmission and reception)
                3GPP TR 38.864 (Study on network energy savings for NR)
 
 --------------------------------------------------------------------------------
-1. ENGINEERING PURPOSE & OVERVIEW
+1. OVERVIEW & ENGINEERING PURPOSE
 --------------------------------------------------------------------------------
-This script models the physical-layer link budget, Resource Element (RE)
+This followingscript models the physical-layer link budget, Resource Element (RE)
 capacity, UE Power Amplifier (PA) energy consumption, and gNB Cell DTX/DRX
-micro-sleep opportunity across 5G NR PUCCH Formats (PF0, PF1, PF2, PF3).
+micro-sleep opportunity across 5G NR PUCCH Formats (PF0, PF1, PF2, PF3). The same
+can be extended for 6G as well.
 
 In legacy 5G NR deployments, PUCCH is configured conservatively for cell-edge
 coverage using Long PUCCH (PF1 or PF3 spanning 14 OFDM symbols) with intra-slot
@@ -27,6 +29,7 @@ indoor/cell-edge UEs, it penalizes cell-center and mid-cell UEs (typically
   2. Intra-slot frequency hopping fragments the time-frequency grid, forcing
      gNB baseband and RF transceivers to stay awake across the entire UL slot
      and preventing deep symbol-level micro-sleep (Cell DTX/DRX).
+  3. BWP also need to be considered as well.
 
 --------------------------------------------------------------------------------
 2. PHYSICAL LAYER & ENERGY MODELS IMPLEMENTED
