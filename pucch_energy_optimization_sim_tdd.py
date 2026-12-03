@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
+
 """
 ================================================================================
 5G NR PUCCH Energy Efficiency, Carrier-Parameterized Link Budget & PRB Grid Simulator
 ================================================================================
 
-AUTHOR:        5G RAN Physical Layer & Energy Optimization Engineering
+AUTHOR:        Rajib Dash
 STANDARDS REF: 3GPP TS 38.211 (Physical channels and modulation)
                3GPP TS 38.212 (Multiplexing and channel coding - Polar/RM)
                3GPP TS 38.213 (Physical layer procedures for control - Power Control)
