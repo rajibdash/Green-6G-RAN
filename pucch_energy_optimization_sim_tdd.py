@@ -71,6 +71,8 @@ parameter models, it explicitly models how fundamental RAN deployment choices:
        (e.g., Symbols 10-13 or Symbol 13), preceding idle symbols without PUSCH/SRS
        allow the gNB to gate PA/LNA/ADC bias currents (micro-sleep), saving energy
        proportional to active TRX count and idle symbol duration.
+       e.g., SBPS and SBPR features are supported for Radio in DL transmission, but 
+       gNB side Symbol level micro-sleep TX not supported.
 ================================================================================
 """
 
