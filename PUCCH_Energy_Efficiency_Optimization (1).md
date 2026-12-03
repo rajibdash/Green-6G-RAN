@@ -2,9 +2,14 @@
 
 ## 1. Executive Summary & Energy-Saving Mechanics
 
-In 5G New Radio (NR), the **Physical Uplink Control Channel (PUCCH)** carries Uplink Control Information (UCI), including Hybrid Automatic Repeat Request Acknowledgments (HARQ-ACK), Scheduling Requests (SR), and Channel State Information (CSI). By default, network deployments prioritize cell-edge coverage by configuring **Long PUCCH formats (PF1, PF3, and PF4)** spanning 4 to 14 OFDM symbols across a slot.
+In 5G New Radio (NR), the **Physical Uplink Control Channel (PUCCH)** carries Uplink Control Information (UCI), including Hybrid Automatic Repeat Request Acknowledgments (HARQ-ACK), Scheduling Requests (SR), and Channel State Information (CSI). By default, network deployments prioritize cell-edge coverage by configuring **Long PUCCH formats (PF1, PF3, and PF4)** 
+spanning 4 to 14 OFDM symbols and **Short PUCCH formats (PF0 & PF2)** spanning 1 to 2 OFDM symbols across a slot.
 
 While long durations improve link budget via coherent combining and frequency hopping, they force both User Equipment (UE) and gNodeB (gNB) transceivers to remain active across nearly the entire slot duration—even when transmitting only 1 to 20 bits of control payload.
+
+From an energy efficiency perspective—encompassing both **User Equipment (UE) battery life** (RF Power Amplifier active duration) and **gNodeB (gNB) Network Energy Savings (NES)** (baseband processing, RF receive chain duty cycling, and micro-sleep opportunities) — reducing the number of OFDM symbols occupied by PUCCH Physical Resource Blocks (PRBs) over the spectrum is a high-leverage optimization. 
+
+This document provides a comprehensive technical analysis of how PUCCH symbol occupancy impacts energy consumption and details concrete, standards-aligned (3GPP TS 38.211, TS 38.213, TS 38.331, Release 15–18) architectural and algorithmic approaches to minimize OFDM symbol usage without compromising uplink coverage or UCI reliability.
 
 ### Why Reducing OFDM Symbols Saves Energy
 1. **UE Power Amplifier (PA) Duty-Cycle Reduction:** The RF Power Amplifier dominates UE uplink power consumption. Compressing a PUCCH transmission from 14 symbols down to 1–2 symbols (using Short PUCCH) or 4–6 symbols (using optimized Long PUCCH) reduces PA on-time by **55% to 93%**, allowing the UE baseband and RF front-end to enter micro-sleep immediately after transmission.
@@ -36,6 +41,7 @@ In 5G NR, PUCCH resources are placed at the **upper and lower edges of the Bandw
 The diagram below illustrates a standard 14-symbol uplink slot (Symbols `l = 0` to `l = 13`) across a 50-PRB BWP (`PRB 0` to `PRB 49`), contrasting **Legacy Coverage-Centric Mapping** (Long PF1/PF3 with Intra-Slot Hopping) against **Energy-Optimized Mapping** (Short PF0/PF2 + Compressed PF1/PF3):
 
 ```text
+
 PRB Index   | Sym 0 | Sym 1 | Sym 2 | Sym 3 | Sym 4 | Sym 5 | Sym 6 | Sym 7 | Sym 8 | Sym 9 | Sym 10| Sym 11| Sym 12| Sym 13|
 ------------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+
 PRB 49      |  PF1  |  PF1  |  PF1  |  PF1  |  PF1  |  PF1  |  PF1  |  PF3  |  PF3  |  PF3  |  PF3  |  PF3  |  PF3  |  PF3  | <-- Legacy Hop 1/2
@@ -54,16 +60,23 @@ PRB 1       |  PF3  |  PF3  |  PF3  |  PF3  |  PF3  |  PF3  |  PF3  |  PF1  |  P
 PRB 0       |  PF1  |  PF1  |  PF1  |  PF1  |  PF1  |  PF1  |  PF1  |  PF3  |  PF3  |  PF3  |  PF3  |  PF3  |  PF3  |  PF3  | <-- Legacy Hop 2/1
 ------------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+
 gNB State   | <----------- Legacy: gNB Active All 14 Symbols -----------> | <--- Optimized: 10 Symbols Sleep ---> | Active|
+
 ```
 
 ### 3.2 Intra-PRB Resource Element (RE) Structure by Format
 
-Each PRB spans **12 subcarriers (`k = 0..11`)** in frequency. Understanding how Reference Signals (DMRS) and UCI symbols are mapped inside a PRB explains why PF1 and PF3 consume extra symbols and how to compress them:
+As we know, each PRB spans **12 subcarriers (`k = 0..11`)** in frequency. 
+Understanding how Reference Signals (DMRS) and UCI symbols are mapped inside a PRB 
+and explains why PF1 and PF3 PUCCH formats consume extra symbols and how to compress 
+them for energy saving purpose (feasible or not):
 
 #### A. PUCCH Format 1 (PF1) Intra-PRB Grid (4-Symbol vs. 14-Symbol)
-PF1 alternates **DMRS symbols** (even relative indices `0, 2, 4...`) and **UCI data symbols** (odd relative indices `1, 3, 5...`) across all 12 subcarriers using computer-generated low-PAPR base sequences and Orthogonal Cover Codes (OCC):
+PF1 alternates **DMRS symbols** (even relative indices `0, 2, 4...`) and 
+**UCI data symbols** (odd relative indices `1, 3, 5...`) across all __12 subcarriers__ 
+using computer-generated low-PAPR base sequences and Orthogonal Cover Codes (OCC):
 
 ```text
+
 Subcarrier (k) | Sym 10 (Rel 0) | Sym 11 (Rel 1) | Sym 12 (Rel 2) | Sym 13 (Rel 3) |
 ---------------+----------------+----------------+----------------+----------------+
 k = 11         |      DMRS      |   UCI (BPSK/   |      DMRS      |   UCI (BPSK/   |
@@ -72,12 +85,14 @@ k = 10         |      DMRS      |      QPSK)     |      DMRS      |      QPSK)  
 k = 1          |      DMRS      |   UCI + OCC    |      DMRS      |   UCI + OCC    |
 k = 0          |      DMRS      |   UCI + OCC    |      DMRS      |   UCI + OCC    |
 ---------------+----------------+----------------+----------------+----------------+
+
 ```
 * **14-Symbol PF1:** Uses 7 DMRS symbols + 7 UCI symbols (OCC length $N_{	ext{SF}} = 7$ without hopping, or $3 + 4$ with hopping).
 * **4-Symbol Optimized PF1:** Uses **2 DMRS symbols + 2 UCI symbols** (OCC length $N_{	ext{SF}} = 2$), cutting airtime by **71.4%** while maintaining coherent demodulation and CDM multiplexing.
 
 #### B. PUCCH Format 3 (PF3) Intra-PRB Grid (4-Symbol vs. 14-Symbol)
-PF3 uses DFT-s-OFDM (transform precoding) where DMRS occupies dedicated full OFDM symbols, and UCI occupies all 12 subcarriers of the remaining symbols (per **3GPP TS 38.211 Table 6.4.1.3.3.2-1**):
+PF3 uses DFT-s-OFDM (transform precoding) where DMRS occupies dedicated full OFDM symbols, 
+and UCI occupies all 12 subcarriers of the remaining symbols (per **3GPP TS 38.211 Table 6.4.1.3.3.2-1**):
 
 ```text
 Subcarrier (k) | Sym 10 (Rel 0) | Sym 11 (Rel 1) | Sym 12 (Rel 2) | Sym 13 (Rel 3) |
@@ -91,7 +106,9 @@ k = 0..11      |  UCI (DFT-s)   |      DMRS      |  UCI (DFT-s)   |  UCI (DFT-s)
 
 ## 4. Deep-Dive Optimization for PUCCH Format 1 (PF1) & Format 3 (PF3)
 
-While switching to Short PUCCH (PF0/PF2) offers the largest energy savings for cell-center/mid-cell UEs, **PF1 and PF3 remain indispensable** for cell-edge coverage, high-capacity CSI, and multi-UE CDM multiplexing. Below is the exact methodology to optimize PF1 and PF3 in the spectrum grid.
+While switching to Short PUCCH (PF0/PF2) offers the largest energy savings for cell-center/mid-cell UEs, 
+**PF1 and PF3 remain indispensable** for cell-edge coverage, high-capacity CSI, and multi-UE CDM multiplexing. 
+Below is the exact methodology to optimize PF1 and PF3 in the spectrum grid. Lets see the mechanisms...
 
 ### 4.1 Optimizing PUCCH Format 1 (PF1)
 
