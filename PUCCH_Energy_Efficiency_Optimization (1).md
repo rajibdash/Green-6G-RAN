@@ -176,6 +176,7 @@ The table below compares a standard coverage-first PUCCH configuration against a
 ## 7. Implementation Checklist & Key Trade-Offs
 
 ### Step-by-Step Optimization Workflow
+
 1. **Audit UCI Payload & Pathloss Distribution:** Measure the CDF of UE Pathloss and UCI bit-widths (`HARQ-ACK` codebook size + `CSI` report size) to determine the split between Short PUCCH (PF0/PF2) and Compressed Long PUCCH (PF1/PF3).
 2. **Reconfigure `PUCCH-ResourceSet`:**
    * Set `ResourceSet 0` (1–2 bits) with 1-symbol PF0 resources (`startingSymbolIndex = 13`) for normal SINR and 4-symbol PF1 resources (`startingSymbolIndex = 10`, CDM cyclic shifts `0, 3, 6, 9` + OCC `0, 1`) for cell-edge UEs.
@@ -186,6 +187,68 @@ The table below compares a standard coverage-first PUCCH configuration against a
    * Activate gNB scheduler logic to select the shortest valid PUCCH resource via DCI PRI based on real-time SRS/PUSCH SINR estimates, and enable gNB symbol-level PA muting across `Sym 0–9`.
 
 ### Engineering Trade-Offs to Monitor
+
 * **Spectral Efficiency vs. Time Occupancy:** Expanding PF2 and compressed PF3 across 3–8 PRBs consumes more frequency resources in `Sym 10–13`. Ensure edge PRB allocations do not fragment PUSCH resource allocation (`RIV` Type 1 contiguous allocation) during peak uplink throughput hours.
 * **High-Speed Mobility Impact:** Disabling intra-slot frequency hopping and reducing DMRS to 1 symbol in 4-symbol PF3 works well for pedestrian/urban mobility ($< 60	ext{ km/h}$). For high-speed rail or highway cells ($> 120	ext{ km/h}$), retain `additionalDMRS = true` on PF3 to prevent Doppler-induced channel estimation errors.
 * **Cell-Edge Coverage Boundary:** At extreme cell edge where the UE hits maximum transmit power ($23	ext{ dBm}$ for Power Class 3) even with 4-symbol PF1/PF3, retain a fallback 8-to-14 symbol PF1/PF3 resource in the RRC resource set exclusively for UEs reporting Power Headroom (`PHR`) $\le 0	ext{ dB}$.
+
+## 8. PUCCH (Physical Uplink Control Channel) Optimizations
+
+Although PUCCH carries fewer bits than PUSCH, its frequent, periodic, and narrowband transmissions 
+keep the UE RF chain active and prevent gNB sleep transitions.
+
+### A. Channel State Information (CSI) Compression
+* **AI/ML Two-Sided CSI Autoencoders:**
+  * Replaces bulky Type-I/Type-II codebook matrices with a **UE-side neural encoder** that compresses high-dimensional channel eigenvectors into a compact latent vector, reconstructed by a **gNB-side neural decoder**. This shrinks PUCCH Formats 2/3/4 payload sizes by **50–80%** while preserving massive MIMO beamforming accuracy.
+* **Event-Driven & Differential CSI Reporting:**
+  * Suppresses periodic CSI transmissions when channel variation remains below a learned threshold, transmitting only delta updates when angular or delay profiles shift.
+
+### B. HARQ-ACK & Scheduling Request (SR) Streamlining
+* **Deferred, Bundled, and Group HARQ-ACK:**
+  * Instead of waking up the UE transmitter immediately after every downlink slot, 6G bundles multiple HARQ-ACK bits into a single scheduled PUCCH occasion aligned with DRX active windows or gNB wake cycles.
+* **NACK-Only HARQ Feedback:**
+  * Configured for high-reliability traffic; the UE remains completely silent on successful decoding (ACK) and transmits on PUCCH only when a decoding failure (NACK) occurs.
+* **Lean & Contention-Based Scheduling Requests (SR):**
+  * Replaces dedicated periodic SR opportunities with shared contention-based SR pools or piggybacked buffer status indicators, avoiding empty periodic PUCCH allocations.
+
+### C. Unified Control Signaling & Beam Management
+* **Trigger Decoupling & Unified MAC-CE Reporting:**
+  * Consolidates fragmented Layer-1 PUCCH reports and Layer-2 MAC Control Elements (e.g., Power Headroom Report, Buffer Status Report, Beam Failure Recovery) into a single unified transmission burst.
+* **AI-Predicted Beam Tracking (Zero-Overhead Beam Management):**
+  * Reduces periodic L1-RSRP/SINR beam reporting on PUCCH by forecasting UE trajectory and blockage events using historical beam measurements and sensor fusion.
+* **Sequence-Based Non-Coherent PUCCH Formats:**
+  * Enhances Format 0/1 sequence design with low-PAPR Zadoff-Chu / computer-generated sequences that require **no DMRS**, maximizing link budget at extreme cell edges.
+
+---
+
+## 9. Joint PUSCH & PUCCH Cross-Channel Optimizations
+
+| Optimization Mechanism | Target Channels | Energy-Saving Principle | Primary Beneficiary |
+| :--- | :--- | :--- | :--- |
+| **Adaptive UCI-on-PUSCH Multiplexing** | PUCCH + PUSCH | Piggybacks HARQ-ACK and compressed CSI onto active PUSCH slots instead of transmitting simultaneous PUCCH + PUSCH, preserving single-carrier low PAPR. | **UE** (Avoids dual-channel PAPR spike & PA back-off) |
+| **TDD Channel Reciprocity Exploitation** | SRS + PUSCH/PUCCH | Uses sparse uplink Sounding Reference Signals (SRS) for downlink precoding, eliminating heavy CSI feedback on PUCCH. | **UE & gNB** (Cuts PUCCH duty cycle by >60%) |
+| **Aligned UL/DL Active Windows** | PDCCH + PDSCH + PUSCH + PUCCH | Synchronizes DL reception and UL control/data transmission into tight micro-bursts so RF components power down together. | **UE & gNB** (Maximizes deep-sleep duration) |
+| **Sub-Band Full-Duplex (SBFD) / XDD** | PUSCH + PUCCH | Dedicates continuous uplink sub-bands within TDD carriers, allowing low-power narrowband PUCCH/PUSCH transmissions over longer durations without waiting for TDD UL slots. | **UE** (Reduces peak transmit power density) |
+
+---
+
+## 10. Key Engineering Trade-Offs in 6G Uplink EE
+
+* **Latency vs. Sleep Depth:** Aggregating PUCCH HARQ-ACKs and batching CG-PUSCH packets maximizes UE and gNB deep sleep, but increases Round-Trip Time (RTT). 6G resolves this via **QoS-aware sleep profiles** (e.g., URLLC bypasses bundling; eMBB/mMTC uses aggressive aggregation).
+  
+* **AI Inference Compute vs. RF Transmission Savings:** Running neural CSI encoders or link-adaptation models consumes baseband compute power ($P_{\text{compute}}$). To ensure net energy savings, 6G employs **quantized, pruned, or hardware-accelerated NPUs** where $\Delta P_{\text{RF}} \gg P_{\text{compute}}$.
+  
+* **Coverage vs. Spectral Efficiency:** Switching to FDSS-DFT-s-OFDM extends cell-edge uplink coverage and PA efficiency, but caps peak spatial multiplexing layers compared to multi-layer CP-OFDM at cell center.
+
+---
+
+
+
+
+
+
+
+
+
+
+
