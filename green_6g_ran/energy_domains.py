@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+
 """Four-domain energy-saving taxonomy and layered what-if combination.
 
 Author: Rajib Dash
