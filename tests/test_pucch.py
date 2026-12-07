@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+
 """Tests for the illustrative PUCCH energy and link models.
 
 Author: Rajib Dash
