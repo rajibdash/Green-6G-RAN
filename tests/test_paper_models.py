@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+
 """Tests for the models derived from the reference papers and 3GPP study reports.
 
 Author: Rajib Dash
