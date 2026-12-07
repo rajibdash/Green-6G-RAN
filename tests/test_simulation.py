@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+
 """Tests for the traffic-aware sleep simulation (green_6g_ran.simulation).
 
 Author: Rajib Dash
