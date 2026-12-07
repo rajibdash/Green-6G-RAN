@@ -7,7 +7,7 @@
 > published a 6G PUCCH specification; the "6G" items in Sections 8-10 are
 > research proposals. Section 11 lists the mechanisms that NR specifications
 > define, with references and reproducible occupancy results. See the
-> [README](../README.md) and [design document](design.md) for model scope.
+> [README](../README.md) and [technical design document](technical-design.md) for model scope.
 
 ## 1. Executive Summary & Energy-Saving Mechanics
 
@@ -292,9 +292,9 @@ and is not guaranteed to be exhaustive.
 | 10 | Longer periodic CSI period, or aperiodic CSI on PUSCH | TS 38.214 5.2.1.4; TS 38.331 `CSI-ReportConfig` | Fewer slots contain CSI on PUCCH | Occasion count |
 | 11 | Repetition only where needed | TS 38.213 9.2.6; TS 38.331 `nrofSlots`, `pucch-RepetitionNrofSlots` (Rel-17) | A per-resource factor avoids repeating every PUCCH of the cell | Occasion count |
 | 12 | Cell DRX | TS 38.300 15.4.2.3 (Rel-18) | UEs send no SR in the cell DRX non-active duration | Occasion count |
-| 13 | DM-RS bundling over repetitions | TS 38.331 `DMRS-BundlingPUCCH-Config` (Rel-17) | Joint channel estimation can lower the repetitions needed | Listed only |
-| 14 | HARQ-ACK codebooks and spatial bundling | TS 38.213 9.1.2, 9.1.3; TS 38.331 `harq-ACK-SpatialBundlingPUCCH` | Several acknowledgements share one PUCCH; bundling shrinks the payload | Listed only |
-| 15 | HARQ-ACK and CSI in one PUCCH | TS 38.213 9.2.5.2; TS 38.331 `simultaneousHARQ-ACK-CSI` | Overlapping reports use one resource | Listed only |
+| 13 | DM-RS bundling over repetitions | TS 38.331 `DMRS-BundlingPUCCH-Config` (Rel-17) | Joint channel estimation can lower the repetitions needed | Repetition count |
+| 14 | HARQ-ACK codebooks and spatial bundling | TS 38.213 9.1.2, 9.1.3; TS 38.331 `harq-ACK-SpatialBundlingPUCCH` | Several acknowledgements share one PUCCH; bundling halves a two-codeword payload | Payload size |
+| 15 | HARQ-ACK and CSI in one PUCCH | TS 38.213 9.2.5.2; TS 38.331 `simultaneousHARQ-ACK-CSI` | HARQ-ACK and CSI are delivered in one transmission instead of two | Transmission count |
 
 Checked on 7 December 2026 against an online rendering of the specifications
 (itecspec.com), not the 3GPP source documents: TS 38.211 Tables
@@ -348,11 +348,52 @@ Periodic occasions at 30 kHz subcarrier spacing (2000 slots per second):
 | 4-symbol PF1, period 10 slots, 2 repetitions | 1600 |
 | 4-symbol PF1, period 10 slots, no repetition | 800 |
 
+Cell with coverage-limited UEs (6 of the 24 small-UCI UEs and 1 of the 2
+large-UCI UEs keep long formats whatever the others use):
+
+| Profile | Occupied | Free (contiguous) | PRBs | UE transmit symbols |
+| --- | --- | --- | --- | --- |
+| Baseline | 14 | 0 | 6 | 364 |
+| Compressed long formats | 4 | 10 | 6 | 104 |
+| Short formats for the other UEs only | 14 | 0 | 12 | 118 |
+| Hybrid: short for the others, compressed long for edge UEs | 4 | 10 | 12 | 48 |
+
+Format options, which change PRBs and not symbols:
+
+| Case | Resources | PRBs |
+| --- | --- | --- |
+| 4 UEs with 11-bit UCI on PF3, one UE per PRB | 8 | 8 |
+| The same on PF4, cover-code length 2 | 6 | 6 |
+| The same on PF4, cover-code length 4 | 5 | 6 |
+| Compressed long profile, 24-bit UCI, QPSK | 3 | 5 |
+| The same with pi/2-BPSK | 3 | 9 |
+
+Payload mechanisms, as symbols one UE transmits:
+
+| Case | Bits | 14-symbol long formats | Short formats |
+| --- | --- | --- | --- |
+| HARQ-ACK for 2 PDSCH x 2 codewords | 4 | 14 | 2 |
+| The same with spatial bundling | 2 | 14 | 1 |
+| HARQ-ACK (2 bits) and CSI (24 bits) in separate PUCCHs | 2 + 24 | 28 | 3 |
+| The same in one PUCCH | 26 | 14 | 2 |
+
+Repetitions needed for a link shortfall, where the DM-RS bundling gain is an
+input because it depends on the link:
+
+| SNR shortfall | No bundling | 2 dB bundling gain |
+| --- | --- | --- |
+| 3.0 dB | 2 | 2 |
+| 5.4 dB (14 to 4 symbols) | 4 | 4 |
+| 8.0 dB | 8 | 4 |
+
 The full output, including maps of both regions, is in
 [../reports/pucch-symbol-occupancy.txt](../reports/pucch-symbol-occupancy.txt).
 
 ### 11.4 What the results show
 
+- With coverage-limited UEs in the cell, short formats for the other UEs free
+  no symbol, because the long resources still span the slot. Only the hybrid
+  profile, which also compresses the long resources, frees symbols.
 - No single mechanism frees a symbol in this scenario except short formats.
   Shorter long formats cut UE transmit symbols by 71% (364 to 104), but under
   time-first packing the resources still cover all 14 symbols between them.
@@ -381,5 +422,9 @@ The full output, including maps of both regions, is in
   `pucch_energy_optimization_sim_tdd.py`.
 - Code-multiplexing capacities are orthogonality limits; delay spread and
   near-far effects reduce the usable number.
-- One format per UCI size for all UEs; a real cell mixes formats by coverage.
-- PF4 and pi/2-BPSK are not modelled.
+- Coverage is an input: the model is told which UEs are coverage-limited and
+  does not derive it from a link budget.
+- Repetition gain is taken as 10 log10(N) and the DM-RS bundling gain is
+  supplied by the caller.
+- pi/2-BPSK is modelled only through its lower bits per symbol; its benefit, a
+  lower peak-to-average power ratio, is not.

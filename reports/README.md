@@ -5,17 +5,17 @@ The simulation outputs are illustrative model results, not measurements.
 
 | Item | Value |
 | --- | --- |
-| Generated (UTC) | 2026-12-07 17:40 |
+| Generated (UTC) | 2026-12-07 18:41 |
 | Python | 3.12.10 |
 | Platform | Darwin x86_64 |
-| Source revision | dc92d12 plus uncommitted changes |
+| Source revision | b2a6730 plus uncommitted changes |
 
 ## Summary
 
 | Check | Result | Output |
 | --- | --- | --- |
 | Byte-compilation of `green_6g_ran`, `tests`, `scripts` | PASS | [compile-results.txt](compile-results.txt) |
-| Unit tests | PASS: 30 run, 0 not passed | [test-results.txt](test-results.txt) |
+| Unit tests | PASS: 56 run, 0 not passed | [test-results.txt](test-results.txt) |
 
 ## Simulation reports
 
@@ -27,40 +27,67 @@ The simulation outputs are illustrative model results, not measurements.
 | Idle-mode signalling energy versus periodicity | `python -m green_6g_ran.lean_signaling` | PASS | [lean-signalling.txt](lean-signalling.txt) |
 | Four-domain taxonomy and layered what-if | `python -m green_6g_ran.energy_domains` | PASS | [energy-domains.txt](energy-domains.txt) |
 | Application-level energy and carbon attribution | `python -m green_6g_ran.app_energy` | PASS | [application-energy.txt](application-energy.txt) |
+| UE power with DRX, wake-up signal and BWP adaptation | `python -m green_6g_ran.ue_power` | PASS | [ue-power.txt](ue-power.txt) |
 | Traffic-aware sleep control (Q-learning) | `python -m green_6g_ran.simulation` | PASS | [traffic-q-learning.txt](traffic-q-learning.txt) |
 | Path-loss sweep | `python -m green_6g_ran.autocsvexport` | PASS | [path-loss-sweep.csv](path-loss-sweep.csv) |
 
 ## Test cases
 
-| Test | Result |
-| --- | --- |
-| `test_entrypoints.EntryPointTests.test_simulation_reports` | PASS |
-| `test_paper_models.ApplicationEnergyTests.test_carbon_and_telemetry_overhead_against_published_values` | PASS |
-| `test_paper_models.ApplicationEnergyTests.test_energy_is_shared_by_packet_count` | PASS |
-| `test_paper_models.ApplicationEnergyTests.test_scaling_factor_shifts_energy_without_creating_any` | PASS |
-| `test_paper_models.EnergyDomainTests.test_layered_combination` | PASS |
-| `test_paper_models.EnergyDomainTests.test_pa_efficiency_and_invalid_input` | PASS |
-| `test_paper_models.LeanSignalingTests.test_idle_power_falls_with_signalling_period` | PASS |
-| `test_paper_models.LeanSignalingTests.test_silent_nodes_and_traffic_load` | PASS |
-| `test_paper_models.LeanSignalingTests.test_sleep_state_needs_a_gap_longer_than_its_transition` | PASS |
-| `test_pucch.BasicPUCCHTests.test_compression_reduces_energy_and_creates_sleep` | PASS |
-| `test_pucch.BasicPUCCHTests.test_resource_elements_and_power_limited_link` | PASS |
-| `test_pucch.CarrierPUCCHTests.test_invalid_resource_allocation_rejected` | PASS |
-| `test_pucch.CarrierPUCCHTests.test_resource_breakdown_and_compression_tradeoff` | PASS |
-| `test_pucch.CarrierPUCCHTests.test_special_slot_requires_correct_location_and_special_slot` | PASS |
-| `test_pucch_symbol_reduction.LayoutTests.test_baseline_fills_all_symbols_of_both_mirrored_regions` | PASS |
-| `test_pucch_symbol_reduction.LayoutTests.test_hopping_off_frees_the_mirrored_region_but_no_symbols` | PASS |
-| `test_pucch_symbol_reduction.LayoutTests.test_invalid_resources_and_overfull_regions_are_rejected` | PASS |
-| `test_pucch_symbol_reduction.LayoutTests.test_periodic_occasions` | PASS |
-| `test_pucch_symbol_reduction.LayoutTests.test_short_formats_and_uci_on_pusch` | PASS |
-| `test_pucch_symbol_reduction.LayoutTests.test_shorter_resources_free_symbols_only_when_aligned` | PASS |
-| `test_pucch_symbol_reduction.SpecificationRuleTests.test_pf1_cover_codes_and_pf3_dmrs_follow_ts_38_211_tables` | PASS |
-| `test_pucch_symbol_reduction.SpecificationRuleTests.test_prb_count_keeps_the_configured_code_rate` | PASS |
-| `test_simulation.SimulationTests.test_both_ends_must_be_awake` | PASS |
-| `test_simulation.SimulationTests.test_evaluation_conserves_packets_and_reuses_traffic` | PASS |
-| `test_simulation.SimulationTests.test_learned_policy_compared_with_baseline` | PASS |
-| `test_simulation.SimulationTests.test_sleep_defers_both_directions` | PASS |
-| `test_simulation.SimulationTests.test_training_is_reproducible` | PASS |
-| `test_sweep.SweepTests.test_export_and_link_status` | PASS |
-| `test_sweep.SweepTests.test_invalid_sweeps_are_rejected` | PASS |
-| `test_sweep.SweepTests.test_step_is_not_changed_to_force_endpoint` | PASS |
+| Test | What it verifies | Result |
+| --- | --- | --- |
+| `test_entrypoints.EntryPointTests.test_every_source_file_runs_directly` | Each package file runs as ``python path/to/file.py`` from another directory. | PASS |
+| `test_entrypoints.EntryPointTests.test_every_test_file_imports_directly` | Each test file can be loaded by path from another directory. | PASS |
+| `test_entrypoints.EntryPointTests.test_simulation_reports` | Each model runs with ``python -m`` and prints the headings of its report. | PASS |
+| `test_paper_models.ApplicationEnergyTests.test_carbon_and_telemetry_overhead_against_published_values` | Carbon and IOAM overhead agree with the paper's numbers within rounding. | PASS |
+| `test_paper_models.ApplicationEnergyTests.test_energy_is_shared_by_packet_count` | An application gets its packet share of each node's energy, summed over nodes. | PASS |
+| `test_paper_models.ApplicationEnergyTests.test_measurements_are_read_from_csv` | A CSV export gives the same attribution as objects built in code. | PASS |
+| `test_paper_models.ApplicationEnergyTests.test_scaling_factor_shifts_energy_without_creating_any` | A per-stream weight moves energy between applications, never above the total. | PASS |
+| `test_paper_models.BSPowerTests.test_active_power_scales_with_antennas_bandwidth_and_psd` | Downlink power follows P3 + s_a (A D + s_f s_p (1 - A) D) with D = 225. | PASS |
+| `test_paper_models.BSPowerTests.test_best_configuration_meets_the_capacity_at_lowest_power` | The cheapest setting with antennas x bandwidth >= demand is chosen. | PASS |
+| `test_paper_models.BSPowerTests.test_latency_bound_limits_sleep_depth` | A wake-up bound excludes sleep states with a longer transition time. | PASS |
+| `test_paper_models.BSPowerTests.test_reduced_pa_efficiency_applies_below_half_load` | The two-value efficiency factor 0.76 raises the PA part when s_f s_p < 0.5. | PASS |
+| `test_paper_models.BSPowerTests.test_sleep_state_needs_a_gap_longer_than_its_transition` | A sleep state is used only for gaps longer than its transition time. | PASS |
+| `test_paper_models.EnergyDomainTests.test_layered_combination` | Domains multiply the remaining energy; the target needs four or three domains. | PASS |
+| `test_paper_models.EnergyDomainTests.test_pa_efficiency_and_invalid_input` | PA supply saving is 1 - old/new efficiency; bad input is rejected. | PASS |
+| `test_paper_models.EnergyDomainTests.test_physical_domain_contributions` | Each domain lowers power and all together give the lowest power. | PASS |
+| `test_paper_models.LeanSignalingTests.test_daily_saving_is_bounded_by_the_idle_saving` | Over a loaded day the saving is positive but below the zero-load saving. | PASS |
+| `test_paper_models.LeanSignalingTests.test_idle_power_falls_with_signalling_period` | Average idle power equals the hand calculation and falls with the period. | PASS |
+| `test_paper_models.LeanSignalingTests.test_latency_bound_and_on_demand_signalling` | A latency bound raises idle power; unrequested bursts lower it. | PASS |
+| `test_paper_models.LeanSignalingTests.test_silent_nodes_and_traffic_load` | Silent nodes sit in deep sleep; load adds active power to the idle part. | PASS |
+| `test_paper_models.MetricTests.test_metrics` | Each metric equals its definition and rejects a non-positive denominator. | PASS |
+| `test_paper_models.UEPowerTests.test_bwp_scaling` | PDCCH-only power scales as 0.4 + 0.6 (X - 20) / 80 for the defined bandwidths. | PASS |
+| `test_paper_models.UEPowerTests.test_drx_trades_delay_for_power` | DRX lowers power and adds delay; the same seed gives the same result. | PASS |
+| `test_paper_models.UEPowerTests.test_power_without_traffic_matches_hand_calculation` | With no traffic the average power is the duty cycle of each configuration. | PASS |
+| `test_paper_models.UEPowerTests.test_uplink_energy_and_invalid_configuration` | Uplink energy is power x transmit time; impossible settings are rejected. | PASS |
+| `test_pucch.BasicPUCCHTests.test_compression_reduces_energy_and_creates_sleep` | Shortening PF1 to 4 symbols without hopping cuts UE and gNB energy; link closes. | PASS |
+| `test_pucch.BasicPUCCHTests.test_resource_elements_and_power_limited_link` | PF1 over 14 symbols has 84 DMRS and 84 UCI REs; a capped link loses 1 dB per dB. | PASS |
+| `test_pucch.CarrierPUCCHTests.test_invalid_resource_allocation_rejected` | evaluate_link raises ValueError for a PF1 allocation of 3 symbols. | PASS |
+| `test_pucch.CarrierPUCCHTests.test_resource_breakdown_and_compression_tradeoff` | PF3 4x4 has 192/48/144 REs; 4-symbol PF1 saves energy but does not fit UpPTS. | PASS |
+| `test_pucch.CarrierPUCCHTests.test_special_slot_requires_correct_location_and_special_slot` | fits_uppts needs an allocation inside the UpPTS and a pattern with a special slot. | PASS |
+| `test_pucch.LinkModelConsistencyTests.test_both_models_use_the_ts_38_211_dmrs_table` | PF3 has 2 DM-RS symbols at 7 symbols and at 4 symbols with hopping, in both models. | PASS |
+| `test_pucch.LinkModelConsistencyTests.test_invalid_resources_are_rejected_by_both_models` | A resource outside its format's symbol, PRB or slot range raises ValueError. | PASS |
+| `test_pucch.LinkModelConsistencyTests.test_link_failure_is_noted` | A comparison is annotated when either configuration does not close the link. | PASS |
+| `test_pucch_symbol_reduction.LayoutTests.test_baseline_fills_all_symbols_of_both_mirrored_regions` | The baseline occupies every symbol in both regions, mirror-symmetrically. | PASS |
+| `test_pucch_symbol_reduction.LayoutTests.test_coverage_limited_ues_keep_long_formats` | Edge UEs keep long formats, so only the hybrid profile frees symbols. | PASS |
+| `test_pucch_symbol_reduction.LayoutTests.test_every_mechanism_is_quantified` | Each catalogue entry has a scope that this module computes. | PASS |
+| `test_pucch_symbol_reduction.LayoutTests.test_hopping_off_frees_the_mirrored_region_but_no_symbols` | Without hopping the upper region is empty while all 14 symbols stay occupied. | PASS |
+| `test_pucch_symbol_reduction.LayoutTests.test_invalid_resources_and_overfull_regions_are_rejected` | Out-of-range resources, a region that is too small and bad input raise ValueError. | PASS |
+| `test_pucch_symbol_reduction.LayoutTests.test_periodic_occasions` | Region symbols per second scale with period, repetition and active share. | PASS |
+| `test_pucch_symbol_reduction.LayoutTests.test_pf4_multiplexes_several_ues_in_one_prb` | PF4 puts 2 or 4 medium-payload UEs in one PRB where PF3 needs one PRB each. | PASS |
+| `test_pucch_symbol_reduction.LayoutTests.test_short_formats_and_uci_on_pusch` | Short formats occupy 3 symbols and more PRBs; UCI on PUSCH leaves 2 symbols. | PASS |
+| `test_pucch_symbol_reduction.LayoutTests.test_shorter_resources_free_symbols_only_when_aligned` | Shortening alone frees no symbol; with trailing alignment 10 symbols are free. | PASS |
+| `test_pucch_symbol_reduction.SpecificationRuleTests.test_payload_mechanisms` | Bundling halves two-codeword feedback; joint HARQ-ACK and CSI needs one PUCCH. | PASS |
+| `test_pucch_symbol_reduction.SpecificationRuleTests.test_pf1_cover_codes_and_pf3_dmrs_follow_ts_38_211_tables` | Cover-code and DM-RS symbol counts equal the two TS 38.211 tables. | PASS |
+| `test_pucch_symbol_reduction.SpecificationRuleTests.test_pf4_spreading_and_pi2_bpsk_reduce_coded_bits` | PF4 divides a PRB between cover codes; pi/2-BPSK halves the bits per symbol. | PASS |
+| `test_pucch_symbol_reduction.SpecificationRuleTests.test_prb_count_keeps_the_configured_code_rate` | The PRB count is the smallest that carries UCI plus CRC at the code rate. | PASS |
+| `test_pucch_symbol_reduction.SpecificationRuleTests.test_repetitions_close_a_link_shortfall` | The repetition factor is the smallest of 1, 2, 4, 8 whose gain covers the shortfall. | PASS |
+| `test_simulation.SimulationTests.test_both_ends_must_be_awake` | Packets are served only when the gNB and the UE are both awake. | PASS |
+| `test_simulation.SimulationTests.test_delay_wake_ups_and_wake_energy_are_accounted` | Delay is the number of slots a packet waited; each wake-up is charged once. | PASS |
+| `test_simulation.SimulationTests.test_evaluation_conserves_packets_and_reuses_traffic` | Offered packets equal delivered plus queued, and a seed fixes the traffic. | PASS |
+| `test_simulation.SimulationTests.test_learned_policy_compared_with_baseline` | The learned policy delivers the same traffic as always-on with less energy. | PASS |
+| `test_simulation.SimulationTests.test_sleep_defers_both_directions` | A slot with both nodes asleep serves nothing and costs only sleep energy. | PASS |
+| `test_simulation.SimulationTests.test_training_is_reproducible` | Training twice with one seed gives identical Q-tables. | PASS |
+| `test_simulation.SimulationTests.test_wake_cost_extends_the_observation` | With a wake-up cost the agent also observes which nodes were awake. | PASS |
+| `test_sweep.SweepTests.test_export_and_link_status` | The returned table equals the exported CSV; rows are PASS, MARGINAL and FAIL. | PASS |
+| `test_sweep.SweepTests.test_invalid_sweeps_are_rejected` | Zero or NaN step, start above end, and zero bandwidth each raise ValueError. | PASS |
+| `test_sweep.SweepTests.test_step_is_not_changed_to_force_endpoint` | The requested step is kept; the sweep stops at the last point not above the end. | PASS |

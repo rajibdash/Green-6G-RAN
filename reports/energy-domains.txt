@@ -27,6 +27,39 @@ PA supply power for equal RF output (Table 9 efficiencies)
 40% -> 65% efficiency: 38.5% less PA supply power
 50% -> 80% efficiency: 37.5% less PA supply power
 
+Physical evaluation on the TR 38.864 power model (deep sleep = 1)
+Capacity needed while transmitting: 25% of the full configuration (assumed).
+
+Utilisation 6%
+Configuration                                     Avg power  Saving
+Baseline: full configuration, micro sleep only         92.2    0.0%
+Time: light and deep sleep                             72.5   21.4%
+Time: sleep states and 160 ms signalling               27.5   70.1%
+Spatial: 25% of transceiver units                      82.1   11.0%
+Frequency: 25% of bandwidth                            86.2    6.6%
+Power: PSD halved                                      88.2    4.4%
+All domains                                            16.4   82.2%
+
+Utilisation 20%
+Configuration                                     Avg power  Saving
+Baseline: full configuration, micro sleep only        120.2    0.0%
+Time: light and deep sleep                            103.4   14.0%
+Time: sleep states and 160 ms signalling               65.1   45.8%
+Spatial: 25% of transceiver units                      86.5   28.1%
+Frequency: 25% of bandwidth                           100.0   16.8%
+Power: PSD halved                                     106.7   11.2%
+All domains                                            28.0   76.7%
+
+Utilisation 50%
+Configuration                                     Avg power  Saving
+Baseline: full configuration, micro sleep only        180.1    0.0%
+Time: light and deep sleep                            169.6    5.8%
+Time: sleep states and 160 ms signalling              145.7   19.1%
+Spatial: 25% of transceiver units                      95.8   46.8%
+Frequency: 25% of bandwidth                           129.5   28.1%
+Power: PSD halved                                     146.4   18.7%
+All domains                                            52.9   70.6%
+
 Site power budget (Section 8.2)
 10 kW -> 7 kW requires a 30% site reduction
 10 kW -> 5 kW requires a 50% site reduction

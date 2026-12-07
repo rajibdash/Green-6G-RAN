@@ -15,6 +15,7 @@ dependencies = []
 
 [project.optional-dependencies]
 sweep = ["numpy>=1.23", "pandas>=1.5"]
+docs = ["markdown>=3.4"]
 
 [project.scripts]
 green6g-traffic = "green_6g_ran.simulation:main"
@@ -24,6 +25,7 @@ green6g-pucch-symbols = "green_6g_ran.pucch_symbol_reduction:main"
 green6g-lean = "green_6g_ran.lean_signaling:main"
 green6g-domains = "green_6g_ran.energy_domains:main"
 green6g-app-energy = "green_6g_ran.app_energy:main"
+green6g-ue-power = "green_6g_ran.ue_power:main"
 green6g-sweep = "green_6g_ran.autocsvexport:main"
 
 [tool.setuptools.packages.find]

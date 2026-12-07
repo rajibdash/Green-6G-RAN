@@ -20,7 +20,8 @@ specifications are candidates for 6G, not 6G requirements.
 | CI definition | [.github/workflows/ci.yml](.github/workflows/ci.yml) |
 | Test results | [reports/README.md](reports/README.md) (summary and per-test table), [reports/test-results.txt](reports/test-results.txt) (raw log) |
 | Simulation reports | [reports/](reports/), one text file per model |
-| Design document | [docs/design.md](docs/design.md): paper findings, equations, parameters, verification matrix |
+| Technical design document | [docs/technical-design.md](docs/technical-design.md): architecture, diagrams, per-model design, parameters, verification |
+| Reference manual (PDF) | [docs/Green-6G-RAN-reference.pdf](docs/Green-6G-RAN-reference.pdf): overview, design with diagrams, mechanism catalogue, test results and API reference in one file |
 | PUCCH notes and mechanism catalogue | [docs/pucch-energy-efficiency.md](docs/pucch-energy-efficiency.md) |
 | Papers | [Ericsson white paper](docs/papers/6g-energy-performance.pdf), [Green 6G RAN survey](docs/papers/Toward%20green%206G%20RAN.pdf), [Application-level energy monitoring](docs/papers/3694810.3700158.pdf) |
 | 3GPP NR physical layer | [TS 38.211](https://www.3gpp.org/ftp/Specs/archive/38_series/38.211/), [TS 38.212](https://www.3gpp.org/ftp/Specs/archive/38_series/38.212/), [TS 38.213](https://www.3gpp.org/ftp/Specs/archive/38_series/38.213/), [TS 38.214](https://www.3gpp.org/ftp/Specs/archive/38_series/38.214/) |
@@ -30,8 +31,8 @@ specifications are candidates for 6G, not 6G requirements.
 
 ## What the reference papers say
 
-Page numbers are PDF page numbers. Full notes are in
-[docs/design.md](docs/design.md).
+Page numbers are PDF page numbers. The design built on these findings is in
+[docs/technical-design.md](docs/technical-design.md).
 
 ### Energy Performance of 6G Radio Access Networks (Ericsson, November 2024)
 
@@ -97,27 +98,27 @@ Each model is a module of the `green_6g_ran` package with its own command.
 
 | Command | Module | Built from | What it computes |
 | --- | --- | --- | --- |
-| `green6g-pucch-symbols` | `pucch_symbol_reduction` | NR TS 38.211/213/331 | OFDM symbols and PRBs that PUCCH occupies in the two mirrored band-edge regions, for a baseline and each specified mechanism |
-| `green6g-lean` | `lean_signaling` | Ericsson pp. 4-8; TR 38.864 power model | Idle-cell power versus signalling period, share of silent nodes, and load |
-| `green6g-domains` | `energy_domains` | Survey Tables 5, 6, 9 | Four-domain catalogue and a layered what-if against the 50% target |
-| `green6g-app-energy` | `app_energy` | ACM paper Section 3 | Per-application energy and CO2 from node energy and packet counts |
-| `green6g-traffic` | `simulation` | Survey Sections 4.2.2, 4.5 | Q-learning sleep control versus always-on, with delivered and queued packets |
+| `green6g-pucch-symbols` | `pucch_symbol_reduction` | NR TS 38.211/212/213/331 | OFDM symbols and PRBs that PUCCH occupies in the two mirrored band-edge regions, for a baseline and 15 specified mechanisms |
+| `green6g-lean` | `lean_signaling` | Ericsson pp. 4-14; TR 38.864 | Idle-cell power versus signalling period, silent nodes, latency bound, on-demand signalling, load and a daily profile |
+| `green6g-domains` | `energy_domains` | Survey Tables 5, 6, 9; TR 38.864 | Four-domain catalogue, layered what-if against the 50% target, and a physical per-domain evaluation |
+| `green6g-ue-power` | `ue_power` | Survey 3.1, 3.2.1; TR 38.840 | UE power and delay under DRX, a wake-up signal and a narrow monitoring BWP |
+| `green6g-app-energy` | `app_energy` | ACM paper Section 3 | Per-application energy and CO2 from node energy and packet counts, including from a CSV file |
+| `green6g-traffic` | `simulation` | Survey 4.2.2, 4.5 | Q-learning sleep control versus always-on, with delivered and queued packets, delay and wake-ups |
 | `green6g-pucch` | `pucch_energy_optimization_sim` | PUCCH notes | Illustrative PUCCH link margin, UE energy and gNB sleep per format |
 | `green6g-pucch-tdd` | `pucch_energy_optimization_sim_tdd` | PUCCH notes | The same per carrier, antenna count and TDD pattern |
 | `green6g-sweep` | `autocsvexport` | Link-budget context | Path-loss sweep exported to CSV |
 
+Two library modules have no command: `bs_power` (base-station sleep states
+and power scaling from TR 38.864) and `metrics` (energy-efficiency metrics).
+
 Limits that apply to all of them: no waveform or channel simulation, no
-measured BLER, no protocol timers, no hardware validation. The two older PUCCH
-link models use approximate thresholds and can report a saving for a
-configuration that fails their own link-margin check. `lean_signaling` assumes
-the burst durations; `energy_domains` assumes how domains combine;
-`pucch_symbol_reduction` counts occupancy and does not show that a base
-station can sleep in a free symbol. See [docs/design.md](docs/design.md),
-Section 6.
+measured BLER, no hardware validation, relative or dimensionless energy
+units. Each model's own assumptions are listed in
+[docs/technical-design.md](docs/technical-design.md), Sections 4, 7 and 9.
 
 ## Results
 
-Generated by `python scripts/generate_reports.py`; the complete outputs are in
+Generated by `scripts/generate_reports.py`; the complete outputs are in
 [reports/](reports/).
 
 ### PUCCH symbols in the mirrored edge regions
@@ -133,11 +134,14 @@ UCI and 2 UEs with 24-bit UCI, code rate 0.25
 | Compressed long formats (4 symbols, aligned, no hopping, full CDM) | 4 | 10 | 5 | 104 |
 | Short formats (PF0/PF2, aligned) | 3 | 11 | 12 | 28 |
 | Short formats with UCI on PUSCH for 7 UEs | 2 | 12 | 11 | 20 |
+| With 7 coverage-limited UEs: short formats for the others only | 14 | 0 | 12 | 118 |
+| With 7 coverage-limited UEs: hybrid (others short, edge compressed) | 4 | 10 | 12 | 48 |
 
 Shortening resources cuts UE transmit time but frees no symbols for the base
-station unless the resources are also aligned to the same trailing symbols.
-Short formats free the most symbols and need twice the PRBs. Removing
-intra-slot hopping alone empties one region and frees no symbols.
+station unless the resources also share the same trailing symbols. Short
+formats free the most symbols and need twice the PRBs. When some UEs must keep
+long formats, short formats for the rest free nothing; the long formats must
+be compressed as well.
 
 ### Idle-mode signalling period
 
@@ -151,25 +155,43 @@ uplink per period ([full report](reports/lean-signalling.txt)).
 
 The model gives 80.7% at 160 ms where the paper reports 77%, and 2.3 times
 deep-sleep power at 1280 ms where the paper says about twice. The burst
-composition is assumed, so this is agreement in kind, not a reproduction. At
-6% utilisation, idle signalling is 77% of average power with a 20 ms period
-and 39% with 160 ms.
+composition is assumed, so this is agreement in kind, not a reproduction.
+A latency bound erodes the gain: if the cell must wake within 10 ms the 160 ms
+period saves 50.6%, and within 1 ms 27.5%.
 
-### Four-domain layering
+### Four domains
 
-One mechanism per domain, domains multiplying the remaining energy
-([full report](reports/energy-domains.txt)).
+Average power of one cell on the TR 38.864 model, with a quarter of the
+capacity needed while transmitting ([full report](reports/energy-domains.txt)).
 
-| Domains deployed | Low bound | High bound |
+| Change from the baseline | Saving at 6% utilisation | Saving at 50% utilisation |
 | --- | --- | --- |
-| Time | 20.0% | 30.0% |
-| Time + frequency | 32.0% | 47.5% |
-| Time + frequency + spatial | 45.6% | 65.9% |
-| All four | 56.5% | 76.1% |
+| Time: light and deep sleep | 21.4% | 5.8% |
+| Time: sleep states and 160 ms signalling | 70.1% | 19.1% |
+| Spatial: a quarter of the transceiver units | 11.0% | 46.8% |
+| Frequency: a quarter of the bandwidth | 6.6% | 28.1% |
+| Power: PSD halved | 4.4% | 18.7% |
+| All domains | 82.2% | 70.6% |
 
-Under these assumptions the 50% target needs all four domains at the low
-bounds and three at the high bounds. The survey's ranges are indicative and
-their baselines differ, so this is a what-if, not a prediction.
+Which domain matters depends on load: the time domain acts on idle time, the
+others on active time. A separate what-if on the survey's indicative ranges
+reaches the 50% target with all four domains at the low bounds and three at
+the high bounds; the rule for combining ranges is an assumption.
+
+### UE power
+
+TR 38.840 relative powers, 160 ms DRX cycle, one packet per 100 ms on average
+([full report](reports/ue-power.txt)).
+
+| Configuration | Average power | Saving versus DRX | Mean delay |
+| --- | --- | --- | --- |
+| Continuous PDCCH monitoring | 102.0 | | 0 ms |
+| DRX | 18.4 | | 62.8 ms |
+| DRX with wake-up signal | 17.1 | 7.0% | 64.8 ms |
+| DRX, wake-up signal, 20 MHz monitoring BWP | 10.9 | 40.9% | 64.8 ms |
+
+The wake-up signal saves 36.8% at one packet per second and almost nothing at
+fifty, because it only helps in cycles without data.
 
 ### Application energy and carbon
 
@@ -181,68 +203,168 @@ does not explain the difference. The same totals correspond to about
 ### Traffic-aware sleep control
 
 With the default seeds and 1,000 slots, both policies delivered all 375
-downlink and 345 uplink packets. Always-on used 3,114.75 energy units and the
-learned policy 2,132.30 ([full report](reports/traffic-q-learning.txt)). These
-are dimensionless values for one toy scenario.
+downlink and 345 uplink packets with no added delay. Always-on used 3,114.75
+energy units and the learned policy 2,132.30. With an energy cost per wake-up
+the learned policy used 2,352.00 ([full report](reports/traffic-q-learning.txt)).
+These are dimensionless values for one toy scenario.
 
-## Install and run
+## How to run it: the complete workflow
 
-Python 3.12 or later. From the repository root:
+### 1. Prerequisites
+
+Python 3.12 or later and git. On macOS and Linux the interpreter is called
+`python3` until a virtual environment is active; inside one it is `python`.
+The commands below assume the environment of step 3 is active.
+
+### 2. Get the code
+
+```sh
+git clone https://github.com/rajibdash/Green-6G-RAN.git
+cd Green-6G-RAN
+```
+
+### 3. Create an environment and install
 
 ```sh
 python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install ".[sweep]"
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+python -m pip install -e ".[sweep]"
 ```
 
-The `sweep` extra installs NumPy and pandas, which only `green6g-sweep` needs;
-`pip install .` is enough for everything else. Then run any command from the
-Models table, for example:
+`-e` installs in editable mode, so your edits take effect without
+reinstalling and the `green6g-*` commands exist. The `sweep` extra adds NumPy
+and pandas, which only the path-loss sweep and its tests need.
+
+### 4. Run a model
+
+Three equivalent ways; use whichever suits you.
 
 ```sh
-green6g-pucch-symbols
-green6g-lean
+green6g-lean                                   # installed command
+python -m green_6g_ran.lean_signaling          # as a module, from the repository root
+python green_6g_ran/lean_signaling.py          # as a file, from any directory
 ```
 
-Without installing, run a module from the repository root, for example
-`python -m green_6g_ran.pucch_symbol_reduction`.
-
-`green6g-sweep` writes a timestamped CSV to `./exports/`. It generates points
-at the requested step and includes the upper bound only when it lies on that
-grid.
-
-## Tests, reports and CI
+The third form is what an editor's "Run Python File" does; it works without
+installing the package. All commands are listed in the Models table. Each
+prints a text report; none needs arguments. Two take optional input:
 
 ```sh
-python -m compileall -q green_6g_ran tests scripts
-python -m unittest discover -s tests -v
+green6g-app-energy --input measurements.csv --emissions-factor 258.6
+green6g-sweep                                  # writes ./exports/path_loss_sweep_<...>.csv
+```
+
+The measurement file has one row per node and application:
+
+```text
+node,dynamic_energy_j,total_packets,application,application_packets
+gNB,6000,1000000,video,500000
+UPF,9000,1500000,video,500000
+```
+
+### 5. Use the models from your own code
+
+```python
+from green_6g_ran import bs_power, lean_signaling, pucch_symbol_reduction as psr, ue_power
+
+# PUCCH occupancy for your own cell and demand
+plan = psr.apply(psr.Plan(), "long_compression", "end_alignment", "cdm_stacking", "hopping_off")
+result = psr.evaluate(plan, psr.Demand(small_ues=40, large_ues=3),
+                      psr.EdgeRegions(bwp_prbs=106, region_prbs=8))
+print(result.occupied_symbols, result.longest_free_run, result.prbs_used)   # 4 10 8
+
+# Idle power of a cell that must wake within 10 ms
+print(lean_signaling.idle_power(160, max_wake_ms=10))
+
+# Cheapest hardware setting for half the capacity
+print(bs_power.best_configuration(bs_power.BSPowerModel(), required_capacity=0.5))
+
+# UE power with an 80 ms DRX cycle and a wake-up signal
+print(ue_power.simulate(ue_power.DRXConfig(cycle_ms=80, wake_up_signal=True),
+                        arrival_probability=0.005))
+```
+
+Every function and class has a docstring with its arguments, units, return
+value and errors; `python -c "from green_6g_ran import bs_power; help(bs_power)"`
+prints them.
+
+### 6. Check that everything compiles and passes
+
+```sh
+python -m compileall -q green_6g_ran tests scripts     # no output means success
+python -m unittest discover -s tests -v                # all tests
+python -m unittest discover -s tests -p "test_paper_models.py"   # one file
+python tests/test_simulation.py                        # a test file run directly
+```
+
+The tests compare each model with hand-calculated values, the 3GPP tables
+and the papers' published numbers, and run every command and every file. They
+do not show that the models match a real network.
+
+### 7. Regenerate the reports
+
+```sh
 python scripts/generate_reports.py
 ```
 
-- The last local run on Python 3.12.10 compiled every source and passed all
-  30 tests. The per-test table is in [reports/README.md](reports/README.md).
-- `scripts/generate_reports.py` rewrites [reports/](reports/): compile result,
-  test log, one report per model and the sweep CSV. It exits with status 1 if
-  anything fails.
-- The [CI workflow](.github/workflows/ci.yml) runs on every push and pull
-  request with Python 3.12. It installs the package, compiles,
-  tests, regenerates the reports, shows the summary on the run page and
-  uploads `reports/` as an artifact. Runs appear on the
-  [Actions page](https://github.com/rajibdash/Green-6G-RAN/actions/workflows/ci.yml).
+This rewrites [reports/](reports/): the compile result, the test log, one
+report per model, the sweep CSV, and [reports/README.md](reports/README.md)
+with the environment, a summary and one row per test with what it verifies.
+The script exits with status 1 if anything fails.
 
-The tests check model behaviour against hand-calculated values, the 3GPP
-tables and the papers' published numbers. They do not show that the models
-match a real network.
+To rebuild the reference manual after the documents or docstrings change:
+
+```sh
+python -m pip install -e ".[docs]"
+python scripts/build_reference_pdf.py
+```
+
+It needs Google Chrome or Chromium and network access, because the diagrams
+are drawn by the Mermaid library loaded from a CDN.
+
+### 8. In VS Code
+
+Open the repository folder, choose the `.venv` interpreter (Python: Select
+Interpreter), and use Run Python File on any source or test file. For the
+Testing panel choose unittest, the `tests` folder and the pattern `test_*.py`.
+
+### 9. Continuous integration
+
+Every push and pull request runs the [CI workflow](.github/workflows/ci.yml)
+on Python 3.12: install, compile, test, regenerate the reports, build the
+wheel and source distribution. The run page shows the report summary, and the
+run keeps two artifacts: `reports` and `package`. Runs are on the
+[Actions page](https://github.com/rajibdash/Green-6G-RAN/actions/workflows/ci.yml).
+
+### 10. Changing the code
+
+1. Edit a model and add or update a test whose expected value you calculated by hand.
+2. Run step 6, then step 7.
+3. Update this README and the design document if a published number changed.
+4. Commit and push; CI repeats the checks.
+
+### Troubleshooting
+
+| Symptom | Cause and fix |
+| --- | --- |
+| `command not found: python` | No environment is active. Run `source .venv/bin/activate`, or use `python3`. |
+| `command not found: green6g-...` | The package is not installed in the active environment. Repeat step 3. |
+| `No module named green_6g_ran` with `python -m` | You are outside the repository root and the package is not installed. Change directory or repeat step 3. |
+| `No module named pandas` (or `numpy`) | The `sweep` extra is missing. Run `python -m pip install -e ".[sweep]"`. |
+| Results do not change after an edit | The package was installed without `-e`. Reinstall with step 3. |
+| `git push` declined for email privacy | Set your commit email to your GitHub no-reply address: `git config user.email "<id>+<user>@users.noreply.github.com"`. |
 
 ## Repository layout
 
 | Path | Content |
 | --- | --- |
-| `green_6g_ran/` | Installable package: the eight models and shared metrics |
-| `tests/` | Unit tests and command smoke tests |
+| `green_6g_ran/` | Installable package: the models, `bs_power` and `metrics` |
+| `tests/` | Unit tests and execution tests |
 | `scripts/generate_reports.py` | Report generator |
+| `scripts/build_reference_pdf.py` | Builds the reference manual PDF from the documents and docstrings |
 | `reports/` | Generated test results and simulation reports |
-| `docs/design.md` | Design document |
+| `docs/technical-design.md` | Technical design document |
+| `docs/Green-6G-RAN-reference.pdf` | Reference manual |
 | `docs/pucch-energy-efficiency.md` | PUCCH notes and mechanism catalogue |
 | `docs/papers/` | The three reference papers |
 | `exports/` | Example and generated path-loss sweeps |
@@ -260,6 +382,7 @@ match a real network.
    Level Energy Monitoring for Green 6G Networks", 5G-MeMU '24, ACM,
    [doi:10.1145/3694810.3700158](https://doi.org/10.1145/3694810.3700158).
 4. 3GPP TR 38.864, "Study on network energy savings for NR", Release 18.
+5. 3GPP TR 38.840, "Study on User Equipment (UE) power saving in NR", Release 16.
 
 Repository code is licensed under [GPL-3.0](LICENSE). The bundled papers keep
 their own licences.

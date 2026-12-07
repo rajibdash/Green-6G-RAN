@@ -1,35 +1,117 @@
-test_simulation_reports (test_entrypoints.EntryPointTests.test_simulation_reports) ... ok
-test_carbon_and_telemetry_overhead_against_published_values (test_paper_models.ApplicationEnergyTests.test_carbon_and_telemetry_overhead_against_published_values) ... ok
-test_energy_is_shared_by_packet_count (test_paper_models.ApplicationEnergyTests.test_energy_is_shared_by_packet_count) ... ok
-test_scaling_factor_shifts_energy_without_creating_any (test_paper_models.ApplicationEnergyTests.test_scaling_factor_shifts_energy_without_creating_any) ... ok
-test_layered_combination (test_paper_models.EnergyDomainTests.test_layered_combination) ... ok
-test_pa_efficiency_and_invalid_input (test_paper_models.EnergyDomainTests.test_pa_efficiency_and_invalid_input) ... ok
-test_idle_power_falls_with_signalling_period (test_paper_models.LeanSignalingTests.test_idle_power_falls_with_signalling_period) ... ok
-test_silent_nodes_and_traffic_load (test_paper_models.LeanSignalingTests.test_silent_nodes_and_traffic_load) ... ok
-test_sleep_state_needs_a_gap_longer_than_its_transition (test_paper_models.LeanSignalingTests.test_sleep_state_needs_a_gap_longer_than_its_transition) ... ok
-test_compression_reduces_energy_and_creates_sleep (test_pucch.BasicPUCCHTests.test_compression_reduces_energy_and_creates_sleep) ... ok
-test_resource_elements_and_power_limited_link (test_pucch.BasicPUCCHTests.test_resource_elements_and_power_limited_link) ... ok
-test_invalid_resource_allocation_rejected (test_pucch.CarrierPUCCHTests.test_invalid_resource_allocation_rejected) ... ok
-test_resource_breakdown_and_compression_tradeoff (test_pucch.CarrierPUCCHTests.test_resource_breakdown_and_compression_tradeoff) ... ok
-test_special_slot_requires_correct_location_and_special_slot (test_pucch.CarrierPUCCHTests.test_special_slot_requires_correct_location_and_special_slot) ... ok
-test_baseline_fills_all_symbols_of_both_mirrored_regions (test_pucch_symbol_reduction.LayoutTests.test_baseline_fills_all_symbols_of_both_mirrored_regions) ... ok
-test_hopping_off_frees_the_mirrored_region_but_no_symbols (test_pucch_symbol_reduction.LayoutTests.test_hopping_off_frees_the_mirrored_region_but_no_symbols) ... ok
-test_invalid_resources_and_overfull_regions_are_rejected (test_pucch_symbol_reduction.LayoutTests.test_invalid_resources_and_overfull_regions_are_rejected) ... ok
-test_periodic_occasions (test_pucch_symbol_reduction.LayoutTests.test_periodic_occasions) ... ok
-test_short_formats_and_uci_on_pusch (test_pucch_symbol_reduction.LayoutTests.test_short_formats_and_uci_on_pusch) ... ok
-test_shorter_resources_free_symbols_only_when_aligned (test_pucch_symbol_reduction.LayoutTests.test_shorter_resources_free_symbols_only_when_aligned) ... ok
-test_pf1_cover_codes_and_pf3_dmrs_follow_ts_38_211_tables (test_pucch_symbol_reduction.SpecificationRuleTests.test_pf1_cover_codes_and_pf3_dmrs_follow_ts_38_211_tables) ... ok
-test_prb_count_keeps_the_configured_code_rate (test_pucch_symbol_reduction.SpecificationRuleTests.test_prb_count_keeps_the_configured_code_rate) ... ok
-test_both_ends_must_be_awake (test_simulation.SimulationTests.test_both_ends_must_be_awake) ... ok
-test_evaluation_conserves_packets_and_reuses_traffic (test_simulation.SimulationTests.test_evaluation_conserves_packets_and_reuses_traffic) ... ok
-test_learned_policy_compared_with_baseline (test_simulation.SimulationTests.test_learned_policy_compared_with_baseline) ... ok
-test_sleep_defers_both_directions (test_simulation.SimulationTests.test_sleep_defers_both_directions) ... ok
-test_training_is_reproducible (test_simulation.SimulationTests.test_training_is_reproducible) ... ok
-test_export_and_link_status (test_sweep.SweepTests.test_export_and_link_status) ... ok
-test_invalid_sweeps_are_rejected (test_sweep.SweepTests.test_invalid_sweeps_are_rejected) ... ok
-test_step_is_not_changed_to_force_endpoint (test_sweep.SweepTests.test_step_is_not_changed_to_force_endpoint) ... ok
+test_every_source_file_runs_directly (test_entrypoints.EntryPointTests.test_every_source_file_runs_directly)
+Each package file runs as ``python path/to/file.py`` from another directory. ... ok
+test_every_test_file_imports_directly (test_entrypoints.EntryPointTests.test_every_test_file_imports_directly)
+Each test file can be loaded by path from another directory. ... ok
+test_simulation_reports (test_entrypoints.EntryPointTests.test_simulation_reports)
+Each model runs with ``python -m`` and prints the headings of its report. ... ok
+test_carbon_and_telemetry_overhead_against_published_values (test_paper_models.ApplicationEnergyTests.test_carbon_and_telemetry_overhead_against_published_values)
+Carbon and IOAM overhead agree with the paper's numbers within rounding. ... ok
+test_energy_is_shared_by_packet_count (test_paper_models.ApplicationEnergyTests.test_energy_is_shared_by_packet_count)
+An application gets its packet share of each node's energy, summed over nodes. ... ok
+test_measurements_are_read_from_csv (test_paper_models.ApplicationEnergyTests.test_measurements_are_read_from_csv)
+A CSV export gives the same attribution as objects built in code. ... ok
+test_scaling_factor_shifts_energy_without_creating_any (test_paper_models.ApplicationEnergyTests.test_scaling_factor_shifts_energy_without_creating_any)
+A per-stream weight moves energy between applications, never above the total. ... ok
+test_active_power_scales_with_antennas_bandwidth_and_psd (test_paper_models.BSPowerTests.test_active_power_scales_with_antennas_bandwidth_and_psd)
+Downlink power follows P3 + s_a (A D + s_f s_p (1 - A) D) with D = 225. ... ok
+test_best_configuration_meets_the_capacity_at_lowest_power (test_paper_models.BSPowerTests.test_best_configuration_meets_the_capacity_at_lowest_power)
+The cheapest setting with antennas x bandwidth >= demand is chosen. ... ok
+test_latency_bound_limits_sleep_depth (test_paper_models.BSPowerTests.test_latency_bound_limits_sleep_depth)
+A wake-up bound excludes sleep states with a longer transition time. ... ok
+test_reduced_pa_efficiency_applies_below_half_load (test_paper_models.BSPowerTests.test_reduced_pa_efficiency_applies_below_half_load)
+The two-value efficiency factor 0.76 raises the PA part when s_f s_p < 0.5. ... ok
+test_sleep_state_needs_a_gap_longer_than_its_transition (test_paper_models.BSPowerTests.test_sleep_state_needs_a_gap_longer_than_its_transition)
+A sleep state is used only for gaps longer than its transition time. ... ok
+test_layered_combination (test_paper_models.EnergyDomainTests.test_layered_combination)
+Domains multiply the remaining energy; the target needs four or three domains. ... ok
+test_pa_efficiency_and_invalid_input (test_paper_models.EnergyDomainTests.test_pa_efficiency_and_invalid_input)
+PA supply saving is 1 - old/new efficiency; bad input is rejected. ... ok
+test_physical_domain_contributions (test_paper_models.EnergyDomainTests.test_physical_domain_contributions)
+Each domain lowers power and all together give the lowest power. ... ok
+test_daily_saving_is_bounded_by_the_idle_saving (test_paper_models.LeanSignalingTests.test_daily_saving_is_bounded_by_the_idle_saving)
+Over a loaded day the saving is positive but below the zero-load saving. ... ok
+test_idle_power_falls_with_signalling_period (test_paper_models.LeanSignalingTests.test_idle_power_falls_with_signalling_period)
+Average idle power equals the hand calculation and falls with the period. ... ok
+test_latency_bound_and_on_demand_signalling (test_paper_models.LeanSignalingTests.test_latency_bound_and_on_demand_signalling)
+A latency bound raises idle power; unrequested bursts lower it. ... ok
+test_silent_nodes_and_traffic_load (test_paper_models.LeanSignalingTests.test_silent_nodes_and_traffic_load)
+Silent nodes sit in deep sleep; load adds active power to the idle part. ... ok
+test_metrics (test_paper_models.MetricTests.test_metrics)
+Each metric equals its definition and rejects a non-positive denominator. ... ok
+test_bwp_scaling (test_paper_models.UEPowerTests.test_bwp_scaling)
+PDCCH-only power scales as 0.4 + 0.6 (X - 20) / 80 for the defined bandwidths. ... ok
+test_drx_trades_delay_for_power (test_paper_models.UEPowerTests.test_drx_trades_delay_for_power)
+DRX lowers power and adds delay; the same seed gives the same result. ... ok
+test_power_without_traffic_matches_hand_calculation (test_paper_models.UEPowerTests.test_power_without_traffic_matches_hand_calculation)
+With no traffic the average power is the duty cycle of each configuration. ... ok
+test_uplink_energy_and_invalid_configuration (test_paper_models.UEPowerTests.test_uplink_energy_and_invalid_configuration)
+Uplink energy is power x transmit time; impossible settings are rejected. ... ok
+test_compression_reduces_energy_and_creates_sleep (test_pucch.BasicPUCCHTests.test_compression_reduces_energy_and_creates_sleep)
+Shortening PF1 to 4 symbols without hopping cuts UE and gNB energy; link closes. ... ok
+test_resource_elements_and_power_limited_link (test_pucch.BasicPUCCHTests.test_resource_elements_and_power_limited_link)
+PF1 over 14 symbols has 84 DMRS and 84 UCI REs; a capped link loses 1 dB per dB. ... ok
+test_invalid_resource_allocation_rejected (test_pucch.CarrierPUCCHTests.test_invalid_resource_allocation_rejected)
+evaluate_link raises ValueError for a PF1 allocation of 3 symbols. ... ok
+test_resource_breakdown_and_compression_tradeoff (test_pucch.CarrierPUCCHTests.test_resource_breakdown_and_compression_tradeoff)
+PF3 4x4 has 192/48/144 REs; 4-symbol PF1 saves energy but does not fit UpPTS. ... ok
+test_special_slot_requires_correct_location_and_special_slot (test_pucch.CarrierPUCCHTests.test_special_slot_requires_correct_location_and_special_slot)
+fits_uppts needs an allocation inside the UpPTS and a pattern with a special slot. ... ok
+test_both_models_use_the_ts_38_211_dmrs_table (test_pucch.LinkModelConsistencyTests.test_both_models_use_the_ts_38_211_dmrs_table)
+PF3 has 2 DM-RS symbols at 7 symbols and at 4 symbols with hopping, in both models. ... ok
+test_invalid_resources_are_rejected_by_both_models (test_pucch.LinkModelConsistencyTests.test_invalid_resources_are_rejected_by_both_models)
+A resource outside its format's symbol, PRB or slot range raises ValueError. ... ok
+test_link_failure_is_noted (test_pucch.LinkModelConsistencyTests.test_link_failure_is_noted)
+A comparison is annotated when either configuration does not close the link. ... ok
+test_baseline_fills_all_symbols_of_both_mirrored_regions (test_pucch_symbol_reduction.LayoutTests.test_baseline_fills_all_symbols_of_both_mirrored_regions)
+The baseline occupies every symbol in both regions, mirror-symmetrically. ... ok
+test_coverage_limited_ues_keep_long_formats (test_pucch_symbol_reduction.LayoutTests.test_coverage_limited_ues_keep_long_formats)
+Edge UEs keep long formats, so only the hybrid profile frees symbols. ... ok
+test_every_mechanism_is_quantified (test_pucch_symbol_reduction.LayoutTests.test_every_mechanism_is_quantified)
+Each catalogue entry has a scope that this module computes. ... ok
+test_hopping_off_frees_the_mirrored_region_but_no_symbols (test_pucch_symbol_reduction.LayoutTests.test_hopping_off_frees_the_mirrored_region_but_no_symbols)
+Without hopping the upper region is empty while all 14 symbols stay occupied. ... ok
+test_invalid_resources_and_overfull_regions_are_rejected (test_pucch_symbol_reduction.LayoutTests.test_invalid_resources_and_overfull_regions_are_rejected)
+Out-of-range resources, a region that is too small and bad input raise ValueError. ... ok
+test_periodic_occasions (test_pucch_symbol_reduction.LayoutTests.test_periodic_occasions)
+Region symbols per second scale with period, repetition and active share. ... ok
+test_pf4_multiplexes_several_ues_in_one_prb (test_pucch_symbol_reduction.LayoutTests.test_pf4_multiplexes_several_ues_in_one_prb)
+PF4 puts 2 or 4 medium-payload UEs in one PRB where PF3 needs one PRB each. ... ok
+test_short_formats_and_uci_on_pusch (test_pucch_symbol_reduction.LayoutTests.test_short_formats_and_uci_on_pusch)
+Short formats occupy 3 symbols and more PRBs; UCI on PUSCH leaves 2 symbols. ... ok
+test_shorter_resources_free_symbols_only_when_aligned (test_pucch_symbol_reduction.LayoutTests.test_shorter_resources_free_symbols_only_when_aligned)
+Shortening alone frees no symbol; with trailing alignment 10 symbols are free. ... ok
+test_payload_mechanisms (test_pucch_symbol_reduction.SpecificationRuleTests.test_payload_mechanisms)
+Bundling halves two-codeword feedback; joint HARQ-ACK and CSI needs one PUCCH. ... ok
+test_pf1_cover_codes_and_pf3_dmrs_follow_ts_38_211_tables (test_pucch_symbol_reduction.SpecificationRuleTests.test_pf1_cover_codes_and_pf3_dmrs_follow_ts_38_211_tables)
+Cover-code and DM-RS symbol counts equal the two TS 38.211 tables. ... ok
+test_pf4_spreading_and_pi2_bpsk_reduce_coded_bits (test_pucch_symbol_reduction.SpecificationRuleTests.test_pf4_spreading_and_pi2_bpsk_reduce_coded_bits)
+PF4 divides a PRB between cover codes; pi/2-BPSK halves the bits per symbol. ... ok
+test_prb_count_keeps_the_configured_code_rate (test_pucch_symbol_reduction.SpecificationRuleTests.test_prb_count_keeps_the_configured_code_rate)
+The PRB count is the smallest that carries UCI plus CRC at the code rate. ... ok
+test_repetitions_close_a_link_shortfall (test_pucch_symbol_reduction.SpecificationRuleTests.test_repetitions_close_a_link_shortfall)
+The repetition factor is the smallest of 1, 2, 4, 8 whose gain covers the shortfall. ... ok
+test_both_ends_must_be_awake (test_simulation.SimulationTests.test_both_ends_must_be_awake)
+Packets are served only when the gNB and the UE are both awake. ... ok
+test_delay_wake_ups_and_wake_energy_are_accounted (test_simulation.SimulationTests.test_delay_wake_ups_and_wake_energy_are_accounted)
+Delay is the number of slots a packet waited; each wake-up is charged once. ... ok
+test_evaluation_conserves_packets_and_reuses_traffic (test_simulation.SimulationTests.test_evaluation_conserves_packets_and_reuses_traffic)
+Offered packets equal delivered plus queued, and a seed fixes the traffic. ... ok
+test_learned_policy_compared_with_baseline (test_simulation.SimulationTests.test_learned_policy_compared_with_baseline)
+The learned policy delivers the same traffic as always-on with less energy. ... ok
+test_sleep_defers_both_directions (test_simulation.SimulationTests.test_sleep_defers_both_directions)
+A slot with both nodes asleep serves nothing and costs only sleep energy. ... ok
+test_training_is_reproducible (test_simulation.SimulationTests.test_training_is_reproducible)
+Training twice with one seed gives identical Q-tables. ... ok
+test_wake_cost_extends_the_observation (test_simulation.SimulationTests.test_wake_cost_extends_the_observation)
+With a wake-up cost the agent also observes which nodes were awake. ... ok
+test_export_and_link_status (test_sweep.SweepTests.test_export_and_link_status)
+The returned table equals the exported CSV; rows are PASS, MARGINAL and FAIL. ... ok
+test_invalid_sweeps_are_rejected (test_sweep.SweepTests.test_invalid_sweeps_are_rejected)
+Zero or NaN step, start above end, and zero bandwidth each raise ValueError. ... ok
+test_step_is_not_changed_to_force_endpoint (test_sweep.SweepTests.test_step_is_not_changed_to_force_endpoint)
+The requested step is kept; the sweep stops at the last point not above the end. ... ok
 
 ----------------------------------------------------------------------
-Ran 30 tests in 1.279s
+Ran 56 tests in 6.057s
 
 OK

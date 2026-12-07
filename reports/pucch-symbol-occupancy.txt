@@ -13,11 +13,11 @@ PRB-symbols used, sum of UE transmit symbols.
 Plan                                       Res  UEs  Lower  Upper  Occupied  Free  Run  PRBs  PRB-sym  UE-sym
 Coverage-first baseline                      6   26     14     14        14     0    0     6       84     364
 Short formats PF0/PF2                       10   26     10      2        10     4    4    10       28      28
-Shorter long formats PF1/PF3                 6   26     12     12        14     0    0     6       40     104
+Shorter long formats PF1/PF3/PF4             6   26     12     12        14     0    0     6       40     104
 Common trailing start symbol                 6   26     14     14        14     0    0     6       84     364
 Cyclic-shift and cover-code multiplexing     3   26     14     14        14     0    0     4       42     364
 No intra-slot frequency hopping              6   26     14      0        14     0    0     6       84     364
-No additional DM-RS on PF3                   6   26     14     14        14     0    0     6       84     364
+No additional DM-RS on PF3/PF4               6   26     14     14        14     0    0     6       84     364
 UCI multiplexed on PUSCH                     4   19     14     14        14     0    0     4       56     266
 
 2. Combined profiles
@@ -26,8 +26,46 @@ Coverage-first baseline                      6   26     14     14        14     
 Compressed long formats                      3   26      4      0         4    10   10     5       20     104
 Short formats                               10   26      3      2         3    11   11    12       28      28
 Short formats + UCI on PUSCH                 7   19      2      1         2    12   12    11       16      20
+Hybrid: short centre, compressed edge       10   26      3      2         3    11   11    12       28      28
 
-3. Periodic PUCCH occasions (30 kHz subcarrier spacing, 2000 slots/s)
+3. Mixed coverage: 6 small-UCI and 1 large-UCI UEs are coverage-limited and keep long formats
+Plan                                       Res  UEs  Lower  Upper  Occupied  Free  Run  PRBs  PRB-sym  UE-sym
+Coverage-first baseline                      6   26     14     14        14     0    0     6       84     364
+Compressed long formats                      4   26      4      0         4    10   10     6       24     104
+Short formats                                9   26     14     14        14     0    0    12       44     118
+Short formats + UCI on PUSCH                 6   19     14      0        14     0    0     6       32     110
+Hybrid: short centre, compressed edge        9   26      4      2         4    10   10    12       28      48
+
+4. Format options (they change PRBs, not symbols)
+PF4 for 4 UEs with 11-bit UCI:
+Plan                                       Res  UEs  Lower  Upper  Occupied  Free  Run  PRBs  PRB-sym  UE-sym
+PF3, one UE per PRB                          8   28     14     14        14     0    0     8      112     392
+PF4, cover-code length 2                     6   28     14     14        14     0    0     6       84     392
+PF4, cover-code length 4                     5   28     14     14        14     0    0     6       70     392
+pi/2-BPSK on the compressed long profile (24-bit UCI):
+Plan                                       Res  UEs  Lower  Upper  Occupied  Free  Run  PRBs  PRB-sym  UE-sym
+QPSK                                         3   26      4      0         4    10   10     5       20     104
+pi/2-BPSK                                    3   26      4      4         4    10   10     9       36     104
+
+5. Payload mechanisms: symbols one UE transmits
+Case                                                            Bits  14-sym long  Short
+HARQ-ACK, 1 PDSCH x 2 codewords                                    2           14      1
+HARQ-ACK, 4 PDSCH x 2 codewords                                    8           14      2
+HARQ-ACK, 4 PDSCH x 2 codewords, spatial bundling                  4           14      2
+HARQ-ACK, 2 PDSCH x 2 codewords                                    4           14      2
+HARQ-ACK, 2 PDSCH x 2 codewords, spatial bundling                  2           14      1
+HARQ-ACK (2 bits) and CSI (24 bits), separate PUCCHs            2+24           28      3
+HARQ-ACK (2 bits) and CSI (24 bits), one PUCCH                    26           14      2
+
+6. Coverage: repetitions for a 4-symbol resource (bundling gain is an input)
+SNR shortfall  No bundling  1 dB bundling gain  2 dB bundling gain
+       0.0 dB            1                   1                   1
+       3.0 dB            2                   2                   2
+       5.4 dB            4                   4                   4
+       8.0 dB            8                   8                   4
+5.4 dB is the energy lost by shortening a resource from 14 to 4 symbols.
+
+7. Periodic PUCCH occasions (30 kHz subcarrier spacing, 2000 slots/s)
 Configuration                                         Region symbols/s
 SR on 1-symbol PF0, period 10 slots                              200.0
 SR on 1-symbol PF0, period 80 slots                               25.0
@@ -37,13 +75,13 @@ Periodic CSI on 2-symbol PF2, period 160 slots                    25.0
 4-symbol PF1, period 10 slots, 2 repetitions                    1600.0
 4-symbol PF1, period 10 slots, no repetition                     800.0
 
-4. Mechanism catalogue
+8. Mechanism catalogue
 - Short formats PF0/PF2 [slot]
     1-2 symbols instead of 4-14; PF2 widens to 1-16 PRBs.
     TS 38.211 6.3.2.3, 6.3.2.5; TS 38.213 9.2.2; TS 38.331 PUCCH-format0/2
-- Shorter long formats PF1/PF3 [slot]
+- Shorter long formats PF1/PF3/PF4 [slot]
     nrofSymbols 4 instead of 14 for UEs that still need a long format.
-    TS 38.331 PUCCH-format1/3 nrofSymbols (4..14); TS 38.211 6.3.2.4, 6.3.2.6
+    TS 38.331 PUCCH-format1/3/4 nrofSymbols (4..14); TS 38.211 6.3.2.4, 6.3.2.6
 - Common trailing start symbol [slot]
     Resources share the last symbols of the slot and spread over PRBs.
     TS 38.331 PUCCH-Resource startingSymbolIndex
@@ -53,7 +91,7 @@ Periodic CSI on 2-symbol PF2, period 160 slots                    25.0
 - No intra-slot frequency hopping [slot]
     A resource stays in one region; 4-symbol PF3 needs 1 DM-RS symbol, not 2, and PF1 keeps all its cover codes.
     TS 38.331 intraSlotFrequencyHopping; TS 38.213 9.2.1; TS 38.211 Tables 6.3.2.4.1-1, 6.4.1.3.3.2-1
-- No additional DM-RS on PF3 [slot]
+- No additional DM-RS on PF3/PF4 [slot]
     2 instead of 4 DM-RS symbols for 10-14 symbol resources.
     TS 38.331 PUCCH-FormatConfig additionalDMRS; TS 38.211 Table 6.4.1.3.3.2-1
 - UCI multiplexed on PUSCH [slot]
@@ -74,17 +112,17 @@ Periodic CSI on 2-symbol PF2, period 160 slots                    25.0
 - Cell DRX (Rel-18) [occasions]
     UEs send no SR during the cell DRX non-active duration.
     TS 38.300 15.4.2.3
-- DM-RS bundling over repetitions (Rel-17) [not modelled]
-    Joint channel estimation can lower the repetitions needed for coverage.
-    TS 38.331 DMRS-BundlingPUCCH-Config
-- HARQ-ACK codebooks and spatial bundling [not modelled]
-    Several PDSCH acknowledgements share one PUCCH; bundling shrinks the payload.
+- HARQ-ACK codebooks and spatial bundling [payload]
+    Several PDSCH acknowledgements share one PUCCH; bundling halves a two-codeword payload and can bring it within a short 1-2 bit format.
     TS 38.213 9.1.2, 9.1.3; TS 38.331 harq-ACK-SpatialBundlingPUCCH
-- HARQ-ACK and CSI in one PUCCH [not modelled]
-    Overlapping HARQ-ACK and CSI are multiplexed in a single resource.
+- HARQ-ACK and CSI in one PUCCH [payload]
+    HARQ-ACK and a CSI report are delivered in one transmission instead of two.
     TS 38.213 9.2.5.2; TS 38.331 simultaneousHARQ-ACK-CSI
+- DM-RS bundling over repetitions (Rel-17) [coverage]
+    Joint channel estimation can lower the repetitions needed for coverage.
+    TS 38.331 DMRS-BundlingPUCCH-Config; TS 38.213 9.2.6
 
-5. Region maps (digit = PUCCH format, . = free)
+9. Region maps (digit = PUCCH format, . = free)
 
 Coverage-first baseline
 symbol  | 0 1 2 3 4 5 6 7 8 9 0 1 2 3
@@ -149,3 +187,19 @@ PRB   3 | . . . . . . . . . . . . 2 2
 PRB   2 | . . . . . . . . . . . . 2 2
 PRB   1 | . . . . . . . . . . . . 2 2
 PRB   0 | . . . . . . . . . . . . 2 2
+
+Hybrid: short centre, compressed edge
+symbol  | 0 1 2 3 4 5 6 7 8 9 0 1 2 3
+PRB  50 | . . . . . . . . . . . . 2 2
+PRB  49 | . . . . . . . . . . . . 2 2
+PRB  48 | . . . . . . . . . . . . 2 2
+PRB  47 | . . . . . . . . . . . . 2 2
+PRB  46 | . . . . . . . . . . . . 2 2
+PRB  45 | . . . . . . . . . . . . 0 0
+    ... | (PRBs between the regions: PUSCH)
+PRB   5 | . . . . . . . . . . . . 0 0
+PRB   4 | . . . . . . . . . . . . 2 2
+PRB   3 | . . . . . . . . . . . 0 2 2
+PRB   2 | . . . . . . . . . . . 0 2 2
+PRB   1 | . . . . . . . . . . . 0 2 2
+PRB   0 | . . . . . . . . . . . 0 2 2

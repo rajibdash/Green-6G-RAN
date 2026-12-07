@@ -1,0 +1,32 @@
+UE POWER WITH DRX, WAKE-UP SIGNAL AND BWP ADAPTATION
+Power model: 3GPP TR 38.840 clauses 8.1.1 and 8.1.3, FR1 (deep sleep = 1).
+Downlink only, 1 ms slots, one packet per slot at most.
+
+Packet arrival probability 0.001 per ms
+Configuration                                Avg power  vs cont.  vs DRX  Awake  Mean delay  Max delay
+Continuous PDCCH monitoring                      100.2      0.0% -887.2% 100.0%      0.0 ms       0 ms
+DRX 160 ms cycle, 8 ms on, 20 ms inactivity       10.1     89.9%    0.0%   6.2%     69.8 ms     149 ms
+DRX with wake-up signal                            6.4     93.6%   36.8%   2.4%     75.3 ms     159 ms
+DRX, wake-up signal, 20 MHz monitoring BWP         5.0     95.0%   50.6%   2.4%     75.3 ms     159 ms
+
+Packet arrival probability 0.01 per ms
+Configuration                                Avg power  vs cont.  vs DRX  Awake  Mean delay  Max delay
+Continuous PDCCH monitoring                      102.0      0.0% -455.0% 100.0%      0.0 ms       0 ms
+DRX 160 ms cycle, 8 ms on, 20 ms inactivity       18.4     82.0%    0.0%  12.7%     62.8 ms     152 ms
+DRX with wake-up signal                           17.1     83.2%    7.0%  11.4%     64.8 ms     159 ms
+DRX, wake-up signal, 20 MHz monitoring BWP        10.9     89.3%   40.9%  11.4%     64.8 ms     159 ms
+
+Packet arrival probability 0.05 per ms
+Configuration                                Avg power  vs cont.  vs DRX  Awake  Mean delay  Max delay
+Continuous PDCCH monitoring                      109.9      0.0% -182.3% 100.0%      0.0 ms       0 ms
+DRX 160 ms cycle, 8 ms on, 20 ms inactivity       38.9     64.6%    0.0%  25.5%     48.7 ms     151 ms
+DRX with wake-up signal                           38.9     64.6%    0.2%  25.4%     48.8 ms     159 ms
+DRX, wake-up signal, 20 MHz monitoring BWP        26.6     75.8%   31.7%  25.4%     48.8 ms     159 ms
+
+Uplink control transmission of one UE at 30 kHz subcarrier spacing
+Symbols  0 dBm energy  23 dBm energy  23 dBm energy per bit (2 bits)
+     14         125.0          350.0                           175.0
+      4          35.7          100.0                            50.0
+      2          17.9           50.0                            25.0
+      1           8.9           25.0                            12.5
+Energy in relative power x ms; applying the slot-level uplink power per symbol is an assumption.

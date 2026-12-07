@@ -2,11 +2,28 @@ Always on:
   DL/UL packets offered:   [375, 345]
   DL/UL packets delivered: [375, 345]
   DL/UL packets queued:    [0, 0]
+  DL/UL mean delay, slots: 0.00 / 0.00
+  DL/UL max delay, slots:  0 / 0
+  gNB/UE wake-ups:         0 / 0
   gNB/UE energy units:     2273.75 / 841.00
   Delivered packets/energy unit: 0.231
 Q-learning:
   DL/UL packets offered:   [375, 345]
   DL/UL packets delivered: [375, 345]
   DL/UL packets queued:    [0, 0]
+  DL/UL mean delay, slots: 0.00 / 0.00
+  DL/UL max delay, slots:  0 / 0
+  gNB/UE wake-ups:         0 / 0
   gNB/UE energy units:     1551.95 / 580.35
   Delivered packets/energy unit: 0.338
+
+With wake-up energy 1.0 (gNB) and 0.3 (UE) per transition
+Q-learning, wake-up cost:
+  DL/UL packets offered:   [375, 345]
+  DL/UL packets delivered: [375, 345]
+  DL/UL packets queued:    [0, 0]
+  DL/UL mean delay, slots: 0.00 / 0.00
+  DL/UL max delay, slots:  0 / 0
+  gNB/UE wake-ups:         169 / 169
+  gNB/UE energy units:     1720.95 / 631.05
+  Delivered packets/energy unit: 0.306

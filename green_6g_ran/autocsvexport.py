@@ -29,7 +29,75 @@ def run_path_loss_sweep(
     """
     Run a path-loss sweep and export the results to CSV.
 
-    The upper bound is included only when it falls on the requested step.
+    For each path-loss value a static link budget is computed (no fading or
+    interference is simulated; the fade margin is a fixed input):
+
+    * EIRP = ``tx_power_dbm + tx_gain_dbi - tx_cable_loss_db``.
+    * Noise floor = ``-174 + 10 * log10(bandwidth_hz) + noise_figure_db``.
+    * Receiver sensitivity = noise floor + ``required_snr_db``.
+    * Received power = EIRP - path loss + ``rx_gain_dbi - rx_cable_loss_db``.
+    * SNR = received power - noise floor.
+    * Link margin = received power - sensitivity.
+    * Net margin = link margin - ``fade_margin_req_db``.
+
+    A row is "PASS" when the net margin is 0 dB or more, "MARGINAL" when the
+    link margin is 0 dB or more but the net margin is negative, and "FAIL"
+    otherwise. The classification uses the unrounded values.
+
+    The sweep starts at ``pl_start_db`` and advances by ``pl_step_db`` while
+    the value does not exceed ``pl_end_db``. The upper bound is included only
+    when it falls on the requested step.
+
+    Besides returning the table, the function creates ``output_dir`` if needed,
+    writes the table there as CSV without the index (replacing a file of the
+    same name) and prints three lines: the export path, the largest path loss
+    with status "PASS" and the largest path loss whose rounded link margin is
+    0 dB or more. The two printed path losses are ``nan`` when no row
+    qualifies.
+
+    Args:
+        tx_power_dbm: Transmitter output power in dBm.
+        tx_gain_dbi: Transmit antenna gain in dBi.
+        tx_cable_loss_db: Transmit-side cable loss in dB.
+        rx_gain_dbi: Receive antenna gain in dBi.
+        rx_cable_loss_db: Receive-side cable loss in dB.
+        bandwidth_hz: Receiver noise bandwidth in Hz. Must be finite and
+            positive.
+        noise_figure_db: Receiver noise figure in dB.
+        required_snr_db: SNR in dB that the receiver needs to demodulate.
+        fade_margin_req_db: Fade margin in dB that a "PASS" link must keep
+            above sensitivity.
+        pl_start_db: First path-loss value of the sweep in dB. Must be finite
+            and not above ``pl_end_db``.
+        pl_end_db: Upper bound of the sweep in dB. Must be finite.
+        pl_step_db: Sweep step in dB. Must be finite and positive.
+        output_dir: Directory for the CSV file, created if missing.
+        filename: CSV file name. When None, the name is
+            ``path_loss_sweep_<start>to<end>dB_<YYYYMMDD_HHMMSS>.csv`` with
+            the bounds truncated to integers and the local time.
+
+    Returns:
+        A ``pandas.DataFrame`` with one row per path-loss value. Numeric
+        columns are rounded to 2 decimals:
+
+        * ``Path_Loss_dB``: path loss (dB).
+        * ``EIRP_dBm``: effective isotropic radiated power, the same in every
+          row (dBm).
+        * ``Rx_Power_dBm``: received power (dBm).
+        * ``Noise_Floor_dBm``: noise floor, the same in every row (dBm).
+        * ``SNR_dB``: received power minus noise floor (dB).
+        * ``Rx_Sensitivity_dBm``: receiver sensitivity, the same in every row
+          (dBm).
+        * ``Link_Margin_dB``: received power minus sensitivity (dB).
+        * ``Net_Margin_After_Fade_dB``: link margin minus the fade margin
+          (dB).
+        * ``Link_Status``: "PASS", "MARGINAL" or "FAIL" (str).
+
+    Raises:
+        ValueError: If ``bandwidth_hz``, ``pl_start_db``, ``pl_end_db`` or
+            ``pl_step_db`` is not finite, if ``bandwidth_hz`` or
+            ``pl_step_db`` is not positive, or if ``pl_start_db`` is greater
+            than ``pl_end_db``. No file is written in these cases.
     """
     values = (bandwidth_hz, pl_start_db, pl_end_db, pl_step_db)
     if not all(np.isfinite(value) for value in values):
@@ -96,6 +164,15 @@ def run_path_loss_sweep(
 
 
 def main() -> None:
+    """Run the path-loss sweep with all default parameters.
+
+    This is the command-line entry point of the module. It writes a CSV with a
+    timestamped name into the ``exports`` directory under the current working
+    directory and prints the summary lines of ``run_path_loss_sweep``.
+
+    Returns:
+        None.
+    """
     run_path_loss_sweep()
 
 

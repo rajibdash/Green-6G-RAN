@@ -19,6 +19,19 @@ Signalling share  Avg power  Saving vs NR 20 ms
              50%       6.21               89.5%
              25%       3.60               93.9%
 
+Latency bound on the sleep state (requirement to hardware state)
+Max wake-up  20 ms: power state         160 ms: power state         Saving
+       none         59.25 light sleep           11.42 deep sleep     80.7%
+      10 ms         59.25 light sleep           29.28 light sleep    50.6%
+       1 ms         80.25 micro sleep           58.16 micro sleep    27.5%
+
+On-demand SSB/SIB1: downlink burst sent only in requested periods
+Periods requested  20 ms: power  Saving  160 ms: power  Saving
+             100%         59.25    0.0%          11.42   80.7%
+              50%         46.50   21.5%           9.68   83.7%
+              10%         36.30   38.7%           8.28   86.0%
+               0%         33.75   43.0%           7.93   86.6%
+
 Share of average power spent on idle-mode signalling
 Utilisation  20 ms: power  idle share  160 ms: power  idle share
          0%          59.2      100.0%           11.4      100.0%
@@ -26,3 +39,5 @@ Utilisation  20 ms: power  idle share  160 ms: power  idle share
         20%         103.4       45.8%           65.1       14.0%
         50%         169.6       17.5%          145.7        3.9%
 6% and 20% are the average NR and LTE resource utilisations the paper reports (p. 4).
+
+Over an assumed daily load profile (mean utilisation 6.25%), a 160 ms period saves 61.4% of the day's energy against 20 ms.

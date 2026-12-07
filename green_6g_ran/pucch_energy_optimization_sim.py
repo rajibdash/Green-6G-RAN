@@ -53,7 +53,7 @@ B. PUCCH Format RE & Code-Rate Dimensioning (3GPP TS 38.211 Section 6.3.2):
      (1 or 2 DMRS symbols per slot depending on additionalDMRS and hopping).
 
 C. UE & gNB Energy Consumption Model:
-   - UE RF PA Nonlinear Efficiency Curve: Models realistic Doherty/ET PA
+   - UE RF PA Nonlinear Efficiency Curve: Approximates a Doherty/ET PA
      power-added efficiency (PAE), which drops significantly at low output
      power (back-off regime) due to quiescent bias current (P_DC_idle).
      P_DC_UE = P_baseband + P_RF_quiescent + (P_tx_linear / PAE(P_tx))
@@ -78,6 +78,14 @@ from dataclasses import dataclass
 import math
 from typing import Dict, List, Tuple
 
+if __package__ in (None, ""):  # executed as a file: make the package importable
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from green_6g_ran.pucch_symbol_reduction import pf3_dmrs_symbols
+
 
 # ==============================================================================
 # CONSTANTS & 3GPP NUMEROLOGY DEFINITIONS (3GPP TS 38.211 Table 4.2-1)
@@ -89,23 +97,41 @@ SYMBOLS_PER_SLOT = 14          # Normal Cyclic Prefix (NCP)
 
 @dataclass
 class NumerologyConfig:
-    """5G NR Numerology parameters derived from subcarrier spacing index mu."""
+    """5G NR Numerology parameters derived from subcarrier spacing index mu.
+
+    The properties turn ``mu`` into the subcarrier spacing, the bandwidth of one
+    PRB and the slot and symbol durations that the link-budget and energy
+    calculations need. They assume 12 subcarriers per PRB and 14 OFDM symbols
+    per slot (normal cyclic prefix). The value of ``mu`` is not range-checked.
+
+    Attributes:
+        mu: Subcarrier-spacing index (dimensionless integer): 0 -> 15 kHz,
+            1 -> 30 kHz, 2 -> 60 kHz, 3 -> 120 kHz.
+    """
     mu: int  # 0 -> 15 kHz, 1 -> 30 kHz, 2 -> 60 kHz, 3 -> 120 kHz
 
     @property
     def scs_khz(self) -> float:
+        """Subcarrier spacing in kHz, computed as 15 * 2**mu."""
         return 15.0 * (2 ** self.mu)
 
     @property
     def prb_bw_hz(self) -> float:
+        """Bandwidth of one PRB in Hz: 12 subcarriers times the subcarrier spacing."""
         return SUBCARRIERS_PER_PRB * self.scs_khz * 1e3
 
     @property
     def slot_duration_ms(self) -> float:
+        """Slot duration in ms, computed as 1 / 2**mu (1 ms at mu=0, 0.5 ms at mu=1)."""
         return 1.0 / (2 ** self.mu)
 
     @property
     def symbol_duration_us(self) -> float:
+        """Average OFDM symbol duration in us: the slot duration divided evenly by 14.
+
+        Every symbol is given the same duration, cyclic prefix included; this is
+        a simplification of this model.
+        """
         return (self.slot_duration_ms * 1000.0) / SYMBOLS_PER_SLOT
 
 
@@ -113,7 +139,37 @@ class NumerologyConfig:
 class PUCCHProfile:
     """
     Configuration profile for a specific PUCCH Format & Resource allocation.
-    Maps directly to 3GPP RRC IE `PUCCH-Resource` and `PUCCH-FormatConfig`.
+
+    The resource fields are named after the 3GPP RRC IEs `PUCCH-Resource` and
+    `PUCCH-FormatConfig`. The profile also carries inputs that only this model
+    needs (payload size, modulation, BLER target, multiplexing order). It is
+    the single description of a PUCCH transmission that every calculation in
+    this module takes as input. No field is range-checked: the ranges below
+    are the intended values, and out-of-range values are used as given.
+
+    Attributes:
+        name: Label shown in the printed report and in the grid titles.
+        pucch_format: PUCCH format number. The model supports 0, 1, 2 and 3.
+        nrof_prbs: Number of allocated PRBs (intended range 1..16).
+        nrof_symbols: Number of allocated OFDM symbols (1-2 for PF0/PF2,
+            4-14 for PF1/PF3).
+        starting_symbol: Index of the first allocated OFDM symbol in the slot
+            (0..13).
+        intra_slot_hopping: True when intra-slot frequency hopping (two hops)
+            is enabled. In this model it changes the PF3 DMRS symbol count,
+            removes the no-hopping SNR penalty, and keeps the gNB awake from
+            ``starting_symbol`` to the end of the slot.
+        additional_dmrs: True selects the larger DMRS symbol count. Only the
+            PF3 rules read it (PF4 is not supported by this module).
+        uci_bits: UCI payload in bits (HARQ-ACK + SR + CSI), before any CRC.
+        modulation: "SEQ" (PF0), "BPSK" or "QPSK". "SEQ" and "BPSK" are counted
+            as 1 bit per RE; any other string is counted as 2 bits per RE.
+        target_bler: Target block error rate as a fraction (0.01 = 1%,
+            0.001 = 0.1%). Used only as a threshold: a value of 0.001 or lower
+            adds a fixed margin to the required SNR.
+        mux_ues_per_prb: Number of UEs code-multiplexed (cyclic shift / OCC) on
+            the same PRB. Used only to compute the REs consumed per UE.
+            Defaults to 1.
     """
     name: str
     pucch_format: int             # 0, 1, 2, or 3
@@ -130,7 +186,39 @@ class PUCCHProfile:
 
 @dataclass
 class RadioNodeParams:
-    """RF and Hardware parameters for UE and gNB."""
+    """RF and Hardware parameters for UE and gNB.
+
+    Groups the power-control, power-consumption, receiver and duty-cycle
+    constants used by ``evaluate_pucch_link_and_energy``. Every default is an
+    assumption of this model chosen for illustration; none is taken from a
+    measurement of a particular device or base station.
+
+    Attributes:
+        ue_pcmax_dbm: Maximum UE transmit power in dBm (default 23 dBm, power
+            class 3). The open-loop transmit power is capped at this value.
+        ue_p0_nominal_dbm: Open-loop target received power per PRB in dBm.
+        ue_alpha: Fractional path-loss compensation factor (dimensionless;
+            1.0 compensates the whole path loss).
+        ue_bb_power_mw: UE baseband processing power while transmitting, in mW.
+        ue_rf_quiescent_mw: UE RF transceiver and PA bias power while
+            transmitting, in mW. It is added whatever the output power is.
+        gnb_rx_antennas: Number of gNB receive antennas. It is only printed in
+            the report header; the receive gain comes from
+            ``gnb_array_gain_db`` and is not derived from this count.
+        gnb_array_gain_db: Combined gNB beamforming and combining gain in dB,
+            added to the received signal power.
+        gnb_noise_figure_db: gNB receiver noise figure in dB.
+        gnb_active_rf_watts: gNB RF, PA and front-end power in W during symbols
+            in which the gNB is awake.
+        gnb_microsleep_watts: gNB power in W during symbols spent in
+            symbol-level micro-sleep.
+        bwp_prbs: Bandwidth-part width in PRBs. No calculation in this module
+            reads it.
+        ul_slots_per_sec: Number of UL slots per second. Multiplied by the slot
+            duration it gives the fraction of time spent in UL slots, which
+            scales the annualised gNB energy. The default 400 corresponds to
+            one UL slot in five at 2000 slots per second.
+    """
     # UE RF parameters
     ue_pcmax_dbm: float = 23.0          # Power Class 3 UE max transmit power (23 dBm)
     ue_p0_nominal_dbm: float = -96.0    # Open-loop target Rx power per PRB (dBm)
@@ -152,14 +240,88 @@ class RadioNodeParams:
 # CORE PHYSICAL LAYER & ENERGY COMPUTATION ENGINE
 # ==============================================================================
 
-def compute_available_res_and_coderate(profile: PUCCHProfile) -> Tuple[int, int, float]:
+def validate_profile(profile: PUCCHProfile) -> None:
+    """Reject a PUCCH resource outside the ranges the formats allow.
+
+    PF0 and PF2 last 1 or 2 symbols, PF1 and PF3 last 4 to 14; PF0 and PF1
+    use 1 PRB, PF2 and PF3 use 1 to 16; the resource must end within the slot.
+
+    Args:
+        profile: PUCCH configuration to check.
+
+    Raises:
+        ValueError: If the format, length, PRB count or position is invalid.
     """
-    Calculates exact DMRS REs, UCI Data REs, and Effective Channel Code Rate
-    according to 3GPP TS 38.211 Section 6.3.2.
+    fmt, symbols, prbs = profile.pucch_format, profile.nrof_symbols, profile.nrof_prbs
+    if fmt not in (0, 1, 2, 3):
+        raise ValueError(f"Unsupported PUCCH Format: {fmt}")
+    symbols_ok = 4 <= symbols <= 14 if fmt in (1, 3) else symbols in (1, 2)
+    prbs_ok = prbs == 1 if fmt in (0, 1) else 1 <= prbs <= 16
+    position_ok = profile.starting_symbol >= 0 and profile.starting_symbol + symbols <= SYMBOLS_PER_SLOT
+    if not (symbols_ok and prbs_ok and position_ok):
+        raise ValueError(f"Invalid PF{fmt} resource: {profile.name}")
+
+
+def link_note(*results: Dict[str, float]) -> str:
+    """Note to print when a compared configuration does not close the link.
+
+    Args:
+        results: Dicts from ``evaluate_pucch_link_and_energy``.
 
     Returns:
-        (dmrs_res, uci_res, effective_code_rate)
+        `` [link fails in this model]`` if any result has a negative link
+        margin, otherwise an empty string.
     """
+    failed = any(result["link_margin_db"] < 0 for result in results)
+    return " [link fails in this model]" if failed else ""
+
+
+def compute_available_res_and_coderate(profile: PUCCHProfile) -> Tuple[int, int, float]:
+    """
+    Calculates DMRS REs, UCI Data REs, and Effective Channel Code Rate of a profile.
+
+    The counts use simplified per-format rules modelled on the PUCCH structure
+    of 3GPP TS 38.211 Section 6.3.2. They are an illustrative approximation;
+    the profile is not range-checked. The results feed the required-SNR
+    estimate and the report. With 12 subcarriers per PRB and ``n`` =
+    ``nrof_symbols``:
+
+    * PF0: no DMRS REs; all ``nrof_prbs * 12 * n`` REs carry the sequence.
+      Code rate = ``uci_bits / uci_res`` (modulation is not applied).
+    * PF1: symbols alternate between DMRS and UCI, giving ``ceil(n / 2)`` DMRS
+      symbols and ``floor(n / 2)`` UCI symbols. Code rate =
+      ``uci_bits / (uci_res * bits_per_re)``, i.e. the spreading ratio.
+    * PF2: 4 DMRS REs and 8 UCI REs per PRB in every symbol. Code rate =
+      ``(uci_bits + crc_bits) / (uci_res * bits_per_re)``.
+    * PF3: whole symbols carry DMRS and the rest carry UCI. DMRS symbols:
+      without hopping, 1 for ``n == 4``, 2 (``additional_dmrs``) or 1 for
+      ``5 <= n <= 9``, otherwise 4 (``additional_dmrs``) or 2; with hopping,
+      2 for ``4 <= n <= 9``, otherwise 4 (``additional_dmrs``) or 2. Code rate
+      as for PF2. Lengths below 4 symbols are not rejected; they fall into the
+      "otherwise" rule and can give zero or negative UCI REs.
+
+    ``bits_per_re`` is 1 for modulation "SEQ" or "BPSK" and 2 for anything
+    else. ``crc_bits`` is 0 for up to 11 UCI bits, 6 for 12 to 19 bits and 11
+    for 20 bits or more. Each denominator is floored at 1.
+
+    Args:
+        profile: PUCCH configuration to dimension. Uses ``pucch_format``,
+            ``nrof_prbs`` (PRBs), ``nrof_symbols`` (OFDM symbols),
+            ``modulation``, ``uci_bits`` (bits) and, for PF3,
+            ``intra_slot_hopping`` and ``additional_dmrs``.
+
+    Returns:
+        A tuple ``(dmrs_res, uci_res, effective_code_rate)``:
+
+        * ``dmrs_res``: number of REs carrying DMRS (REs).
+        * ``uci_res``: number of REs carrying UCI (REs).
+        * ``effective_code_rate``: payload bits (plus CRC bits for PF2/PF3) per
+          transmitted bit (dimensionless).
+
+    Raises:
+        ValueError: If ``profile.pucch_format`` is not 0, 1, 2 or 3.
+    """
+    validate_profile(profile)
     total_res = profile.nrof_prbs * SUBCARRIERS_PER_PRB * profile.nrof_symbols
     bits_per_symbol = 1 if profile.modulation in ("SEQ", "BPSK") else 2
 
@@ -193,22 +355,9 @@ def compute_available_res_and_coderate(profile: PUCCHProfile) -> Tuple[int, int,
     elif profile.pucch_format == 3:
         # PF3 uses dedicated OFDM symbols for DMRS (3GPP TS 38.211 Table 6.4.1.3.3.2-1)
         n_sym = profile.nrof_symbols
-        if not profile.intra_slot_hopping:
-            if n_sym == 4:
-                dmrs_symbols = 1  # Symbol index 1
-            elif 5 <= n_sym <= 9:
-                dmrs_symbols = 2 if profile.additional_dmrs else 1
-            else:  # 10 <= n_sym <= 14
-                dmrs_symbols = 4 if profile.additional_dmrs else 2
-        else:
-            # With intra-slot hopping, each hop requires at least 1 DMRS symbol
-            if n_sym == 4:
-                dmrs_symbols = 2  # Sym 0 (Hop 1) and Sym 2 (Hop 2)
-            elif 5 <= n_sym <= 9:
-                dmrs_symbols = 2
-            else:  # 10 <= n_sym <= 14
-                dmrs_symbols = 4 if profile.additional_dmrs else 2
-
+        dmrs_symbols = pf3_dmrs_symbols(
+            n_sym, profile.intra_slot_hopping, profile.additional_dmrs
+        )
         uci_symbols = n_sym - dmrs_symbols
         dmrs_res = profile.nrof_prbs * SUBCARRIERS_PER_PRB * dmrs_symbols
         uci_res = profile.nrof_prbs * SUBCARRIERS_PER_PRB * uci_symbols
@@ -223,8 +372,40 @@ def compute_available_res_and_coderate(profile: PUCCHProfile) -> Tuple[int, int,
 def required_snr_db(profile: PUCCHProfile, code_rate: float) -> float:
     """
     Estimates required post-combining SNR (dB) per RE at the gNB receiver to meet
-    the target BLER (1% or 0.1%), accounting for channel coding / spreading gain
-    and channel estimation loss from DMRS density.
+    the target BLER (1% or 0.1%).
+
+    The value is the threshold that the achieved SNR is compared with to get
+    the link margin. It is an approximation built from closed-form rules and
+    fixed margins assumed by this model, not a result of link-level simulation
+    or measurement. It accounts for channel coding / spreading gain; channel
+    estimation loss is covered only by a fixed margin for PF2/PF3, so the DMRS
+    density of the profile does not change the result.
+
+    Base threshold by format:
+
+    * PF0: ``-3.5 - 3 * log2(nrof_symbols)`` dB (-3.5 dB for 1 symbol,
+      -6.5 dB for 2 symbols).
+    * PF1: ``2.0 - 10 * log10(max(1, floor(nrof_symbols / 2) * 12))`` dB, a
+      2 dB threshold lowered by the spreading gain over the UCI REs of one PRB
+      (about -17.2 dB for 14 symbols and -11.8 dB for 4 symbols).
+    * PF2 and PF3: ``10 * log10(2 ** (2 * r) - 1) + 2.8`` dB, where ``r`` is
+      ``code_rate`` clamped to the range 0.05 to 0.85 and 2.8 dB is a fixed
+      margin for finite block length coding and channel estimation.
+    * Any other format: 0 dB.
+
+    Two fixed penalties are then added: 1.5 dB when ``target_bler`` is 0.001
+    or lower, and 1.8 dB when intra-slot hopping is disabled and fewer than
+    4 PRBs are allocated (an assumed loss of frequency diversity).
+
+    Args:
+        profile: PUCCH configuration. Uses ``pucch_format``, ``nrof_symbols``
+            (OFDM symbols), ``nrof_prbs`` (PRBs), ``target_bler`` (fraction)
+            and ``intra_slot_hopping``.
+        code_rate: Effective code rate (dimensionless), as returned by
+            ``compute_available_res_and_coderate``. Used only for PF2 and PF3.
+
+    Returns:
+        The required SNR per RE in dB.
     """
     if profile.pucch_format == 0:
         # Sequence detection threshold (~ -3.5 dB for 1 sym, -6.5 dB for 2 sym)
@@ -258,10 +439,27 @@ def required_snr_db(profile: PUCCHProfile, code_rate: float) -> float:
 
 def ue_pa_efficiency(p_tx_dbm: float, p_max_dbm: float = 23.0) -> float:
     """
-    Models realistic 5G NR UE RF Power Amplifier Power-Added Efficiency (PAE).
-    At maximum power (23 dBm), Class 3 UE PAs achieve ~38-42% PAE.
-    In power back-off (e.g., 0 to 10 dBm at cell center), PAE drops sharply
-    (8% to 18%), meaning quiescent bias power dominates total UE energy draw!
+    Approximates 5G NR UE RF Power Amplifier Power-Added Efficiency (PAE).
+
+    The rule is ``PAE = 0.40 * exp(-0.075 * backoff_db)`` with
+    ``backoff_db = max(0, p_max_dbm - p_tx_dbm)``, clamped to the range 0.04 to
+    0.45. At maximum power (no back-off) the curve gives 40%; the 0.45 ceiling
+    is never reached. In power back-off PAE drops sharply: about 15% at 13 dB
+    back-off (10 dBm with the default maximum), about 7% at 23 dB back-off
+    (0 dBm), and the 4% floor from roughly 31 dB back-off. It exists so that
+    the UE energy model reflects that a PA draws more DC power per transmitted
+    mW when backed off, which leaves the fixed baseband and quiescent power as
+    the larger part of the UE draw at low output power. The exponential shape
+    and its constants are assumptions of this model, not a fit to a measured
+    amplifier.
+
+    Args:
+        p_tx_dbm: UE transmit (PA output) power in dBm.
+        p_max_dbm: UE maximum output power in dBm at which the peak efficiency
+            applies. Defaults to 23 dBm.
+
+    Returns:
+        The PAE as a fraction (not a percentage), between 0.04 and 0.40.
     """
     backoff_db = max(0.0, p_max_dbm - p_tx_dbm)
     pae = 0.40 * math.exp(-0.075 * backoff_db)
@@ -275,8 +473,75 @@ def evaluate_pucch_link_and_energy(
     path_loss_db: float,
 ) -> Dict[str, float]:
     """
-    Performs full end-to-end link budget and energy calculation for a given
+    Performs the end-to-end link budget and energy calculation for a given
     PUCCH configuration and radio path loss.
+
+    This is the main entry point of the module: it combines the helper
+    functions into one result per (profile, path loss) pair. Every figure is an
+    illustrative estimate. The steps are:
+
+    1. RE counts, code rate and required SNR from
+       ``compute_available_res_and_coderate`` and ``required_snr_db``.
+    2. Noise floor = ``-174 + 10 * log10(nrof_prbs * PRB bandwidth in Hz) +
+       gnb_noise_figure_db`` dBm.
+    3. Open-loop transmit power = ``ue_p0_nominal_dbm + 10 * log10(nrof_prbs)
+       + ue_alpha * path_loss_db``, clamped to the range -40 dBm to
+       ``ue_pcmax_dbm``. No numerology (2**mu), Delta_TF or closed-loop term
+       is applied.
+    4. Achieved SNR = transmit power - path loss + ``gnb_array_gain_db`` -
+       noise floor; link margin = achieved SNR - required SNR.
+    5. UE energy = DC power x active time, where DC power =
+       ``ue_bb_power_mw + ue_rf_quiescent_mw + transmit power in mW / PAE``
+       (PAE from ``ue_pa_efficiency``) and active time = ``nrof_symbols`` x
+       symbol duration.
+    6. gNB sleep model (an assumption of this model that looks only at this
+       PUCCH allocation): with intra-slot hopping the gNB is taken to be awake
+       from ``starting_symbol`` to the end of the slot (``14 -
+       starting_symbol`` symbols); without hopping it is awake for
+       ``nrof_symbols`` symbols, wherever they are placed. The other symbols
+       of the 14 count as micro-sleep. The average slot power is the
+       symbol-weighted mean of ``gnb_active_rf_watts`` and
+       ``gnb_microsleep_watts``.
+    7. Annualised gNB UL energy = average slot power x UL time fraction x
+       8760 h / 1000, with UL time fraction = ``ul_slots_per_sec`` x slot
+       duration. This assumes every UL slot of the year carries the same
+       allocation, so it is a rough scaling rather than a traffic model.
+    8. REs per UE = allocated REs / ``max(1, mux_ues_per_prb)``.
+
+    Args:
+        profile: PUCCH configuration to evaluate.
+        numerology: Numerology giving the PRB bandwidth (Hz), slot duration
+            (ms) and symbol duration (us).
+        node: UE and gNB radio and power parameters.
+        path_loss_db: Path loss between UE and gNB in dB.
+
+    Returns:
+        A dict with these keys:
+
+        * ``dmrs_res``: REs carrying DMRS (REs, int).
+        * ``uci_res``: REs carrying UCI (REs, int).
+        * ``code_rate``: effective code rate (dimensionless).
+        * ``req_snr_db``: required SNR per RE (dB).
+        * ``p_tx_dbm``: UE transmit power after clamping (dBm).
+        * ``power_limited``: 1.0 if the unclamped open-loop power is above
+          ``ue_pcmax_dbm``, otherwise 0.0.
+        * ``achieved_snr_db``: SNR at the gNB after array gain (dB).
+        * ``link_margin_db``: achieved minus required SNR (dB); the link is
+          treated as closed when it is 0 or more.
+        * ``active_us``: UE transmit duration (us).
+        * ``pae_pct``: PA power-added efficiency (percent).
+        * ``ue_dc_mw``: total UE DC power while transmitting (mW).
+        * ``ue_energy_uj``: UE energy for one PUCCH transmission (uJ).
+        * ``gnb_sleep_syms``: micro-sleep symbols per UL slot (OFDM symbols,
+          int).
+        * ``avg_gnb_watts``: average gNB power over the UL slot (W).
+        * ``annual_gnb_kwh``: annualised gNB UL energy (kWh per year).
+        * ``res_per_ue``: allocated REs divided by the multiplexed UEs (REs
+          per UE).
+
+    Raises:
+        ValueError: If ``profile.pucch_format`` is not 0, 1, 2 or 3, or if
+            ``profile.nrof_prbs`` is zero or negative (the logarithm fails).
     """
     dmrs_res, uci_res, code_rate = compute_available_res_and_coderate(profile)
     req_snr = required_snr_db(profile, code_rate)
@@ -370,6 +635,34 @@ def render_spectrum_grid_comparison(
     """
     Generates an ASCII time-frequency resource grid (14 OFDM Symbols x PRBs)
     comparing Legacy Hopped Long PUCCH vs. Energy-Optimized Short/Compressed PUCCH.
+
+    Each profile is drawn on its own grid of ``total_prbs`` rows by 14 symbol
+    columns so that the occupied symbols and the symbols left free for gNB
+    sleep can be seen side by side. Cells show ``H1``/``H2`` for the two hops
+    of a hopped profile, ``LG`` (legacy) or ``OP`` (optimized) for a profile
+    without hopping, ``zz`` for a symbol with no allocation on any PRB of the
+    grid, and ``..`` otherwise. The ``zz`` marking is a drawing rule of this
+    function and is separate from the sleep-symbol count returned by
+    ``evaluate_pucch_link_and_energy``.
+
+    Args:
+        legacy_prof: Profile drawn in panel [A].
+        opt_prof: Profile drawn in panel [B].
+        total_prbs: Number of PRB rows in each grid (PRBs). It must be at least
+            13, because PRB row 12 is always printed, and at least the
+            ``nrof_prbs`` of each profile. The title line always reads
+            "24 PRB SUBSET", whatever value is passed.
+
+    Returns:
+        A multi-line string: a banner with the legend, then for each panel a
+        title, a symbol header and a subset of PRB rows, highest index first.
+        Panel [A] prints rows ``total_prbs - 1``, ``total_prbs - 2``, 12, 3, 2,
+        1 and 0; panel [B] prints rows ``total_prbs - 1``, 12, 3, 2, 1 and 0.
+        Lines starting with "..." stand for the rows that are left out.
+
+    Raises:
+        IndexError: If an allocation extends past symbol 13 or past
+            ``total_prbs``, or if ``total_prbs`` is below 13.
     """
     lines = []
     lines.append("=" * 88)
@@ -378,6 +671,28 @@ def render_spectrum_grid_comparison(
     lines.append("=" * 88)
 
     def build_grid(prof: PUCCHProfile, tag: str) -> List[List[str]]:
+        """Build the ``total_prbs`` x 14 grid of four-character cells for one profile.
+
+        With hopping, the first ``nrof_symbols // 2`` symbols of the allocation
+        are marked " H1 " on the lowest ``nrof_prbs`` PRBs and the remaining
+        symbols are marked " H2 " on the highest ``nrof_prbs`` PRBs. Without
+        hopping, ``nrof_symbols`` symbols from ``starting_symbol`` are marked
+        with ``tag`` on the lowest ``nrof_prbs`` PRBs. Every symbol column that
+        is still empty on all PRBs is then marked " zz " (gNB sleep).
+
+        Args:
+            prof: Profile to draw.
+            tag: Two-character label for the cells of a profile without
+                hopping.
+
+        Returns:
+            A list of ``total_prbs`` rows indexed by PRB, each a list of 14
+            cell strings indexed by OFDM symbol.
+
+        Raises:
+            IndexError: If the allocation extends past symbol 13 or past
+                ``total_prbs``.
+        """
         grid = [[" .. " for _ in range(SYMBOLS_PER_SLOT)] for _ in range(total_prbs)]
         if prof.intra_slot_hopping:
             hop1_syms = prof.nrof_symbols // 2
@@ -429,6 +744,24 @@ def render_spectrum_grid_comparison(
 # ==============================================================================
 
 def run_full_analysis():
+    """Run the built-in PUCCH scenarios and print the link-budget and energy report.
+
+    Uses 30 kHz subcarrier spacing (mu=1) and the default ``RadioNodeParams``.
+    Six hard-coded profiles are evaluated in two groups: a 2-bit payload (PF1
+    over 14 hopped symbols, PF1 over 4 symbols, PF0 over 1 symbol) and a 24-bit
+    payload (PF3 on 1 PRB x 14 hopped symbols, PF3 on 4 PRBs x 4 symbols, PF2
+    on 8 PRBs x 1 symbol). Each is evaluated at path losses of 105, 122 and
+    136 dB and printed as one table row, marked PASS when the link margin is
+    0 dB or more and FAIL otherwise. A summary then prints the percentage
+    reduction in UE energy and in annualised gNB UL energy at 122 dB for four
+    legacy-to-optimized pairs, followed by the ASCII grid for the PF3 pair.
+
+    All printed numbers come from the illustrative approximations of this
+    module. This function is what runs when the module is executed.
+
+    Returns:
+        None. The report is written to standard output.
+    """
     numerology = NumerologyConfig(mu=1)  # 30 kHz SCS (Standard 5G NR TDD Mid-Band n78)
     node = RadioNodeParams()
 
@@ -530,6 +863,18 @@ def run_full_analysis():
     r_pf2_opt = evaluate_pucch_link_and_energy(pf2_opt_1sym, numerology, node, 122.0)
 
     def pct_reduction(old_val: float, new_val: float) -> float:
+        """Return the percentage reduction from ``old_val`` to ``new_val``.
+
+        Computed as ``(old_val - new_val) / old_val * 100``; the result is
+        positive when the new value is smaller.
+
+        Args:
+            old_val: Baseline value (any unit; must not be zero).
+            new_val: New value in the same unit.
+
+        Returns:
+            The reduction in percent.
+        """
         return ((old_val - new_val) / old_val) * 100.0
 
     print("1. Small UCI (PF1 Legacy -> PF1 4-Sym Compressed):")
@@ -555,6 +900,13 @@ def run_full_analysis():
           f"(-{pct_reduction(r_pf3_leg['ue_energy_uj'], r_pf2_opt['ue_energy_uj']):.1f}% UE energy)")
     print(f"   - gNB Sleep Window:    {r_pf3_leg['gnb_sleep_syms']:.0f} -> {r_pf2_opt['gnb_sleep_syms']:.0f} idle symbols/slot "
           f"(-{pct_reduction(r_pf3_leg['annual_gnb_kwh'], r_pf2_opt['annual_gnb_kwh']):.1f}% gNB UL energy)")
+
+    for number, pair in (
+        ("1", (r_pf1_leg, r_pf1_opt)), ("2", (r_pf1_leg, r_pf0_opt)),
+        ("3", (r_pf3_leg, r_pf3_opt)), ("4", (r_pf3_leg, r_pf2_opt)),
+    ):
+        if link_note(*pair):
+            print(f"   Comparison {number}:{link_note(*pair)}; its saving is not achievable.")
 
     print("\n" + render_spectrum_grid_comparison(pf3_legacy, pf3_opt_freq, total_prbs=24))
 
