@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+
 """Base-station power model with sleep states and scaling in four domains.
 
 Author: Rajib Dash
