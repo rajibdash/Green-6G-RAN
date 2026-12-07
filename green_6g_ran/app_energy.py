@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+
 """Application-level energy and carbon attribution.
 
 Author: Rajib Dash
