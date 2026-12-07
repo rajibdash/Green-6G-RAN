@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+
 """Energy-efficiency metrics shared by the models.
 
 Author: Rajib Dash
