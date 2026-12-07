@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+
 """UE power with connected-mode DRX, a wake-up signal and BWP adaptation.
 
 Author: Rajib Dash
