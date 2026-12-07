@@ -2,17 +2,18 @@
 
 [![CI](https://github.com/rajibdash/Green-6G-RAN/actions/workflows/ci.yml/badge.svg)](https://github.com/rajibdash/Green-6G-RAN/actions/workflows/ci.yml)
 
-Python models and research notes on energy-efficient radio access networks,
-built from three reference papers and the 3GPP NR specifications.
-Author: Rajib Dash.
+> Author: Rajib Dash.
 
-**Research prototype.** The models are simplified and their outputs are
-illustrative, not measurements. Nothing here is a 3GPP implementation, and
-3GPP has not yet published 6G specifications: 6G radio is a Release 20 study,
-with normative work planned for Release 21. Mechanisms taken from NR
-specifications are candidates for 6G, not 6G requirements.
+Python models and research notes on energy-efficient radio access networks for 5G/6G,
+built from three reference papers and the 3GPP NR specifications as well.
 
-## Quick links
+**Research prototype** The models are simplified and their outputs are illustrative, 
+not measurements. Nothing here is a 3GPP compliance implementation, and 3GPP has not 
+yet published 6G specifications: 6G radio is a Release 20 study,with normative work 
+planned for Release 21. Mechanisms taken from NR specifications are candidates for 6G, 
+not 6G requirements.
+
+## Quick links of research work
 
 | What | Where |
 | --- | --- |
@@ -29,7 +30,7 @@ specifications are candidates for 6G, not 6G requirements.
 | 3GPP energy studies | [TR 38.864](https://www.3gpp.org/DynaReport/38864.htm) (network energy savings), [TR 38.840](https://www.3gpp.org/DynaReport/38840.htm) (UE power saving) |
 | License | [GPL-3.0](LICENSE) |
 
-## What the reference papers say
+## What the reference papers say?
 
 Page numbers are PDF page numbers. The design built on these findings is in
 [docs/technical-design.md](docs/technical-design.md).
@@ -96,7 +97,7 @@ Page numbers are PDF page numbers. The design built on these findings is in
 
 Each model is a module of the `green_6g_ran` package with its own command.
 
-| Command | Module | Built from | What it computes |
+| Command | Module | Built from | What it computes? |
 | --- | --- | --- | --- |
 | `green6g-pucch-symbols` | `pucch_symbol_reduction` | NR TS 38.211/212/213/331 | OFDM symbols and PRBs that PUCCH occupies in the two mirrored band-edge regions, for a baseline and 15 specified mechanisms |
 | `green6g-lean` | `lean_signaling` | Ericsson pp. 4-14; TR 38.864 | Idle-cell power versus signalling period, silent nodes, latency bound, on-demand signalling, load and a daily profile |
