@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+
 """Idle-mode signalling energy of a base station versus signalling periodicity.
 
 Author: Rajib Dash
