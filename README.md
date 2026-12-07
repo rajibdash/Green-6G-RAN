@@ -1,6 +1,7 @@
 # Green-6G-RAN. _Work In Progress_
 
-[![CI](https://github.com/rajibdash/Green-6G-RAN/actions/workflows/ci.yml/badge.svg)](https://github.com/rajibdash/Green-6G-RAN/actions/workflows/ci.yml) 
+<!--[![CI](https://github.com/rajibdash/Green-6G-RAN/actions/workflows/ci.yml/badge.svg)](https://github.com/rajibdash/Green-6G-RAN/actions/workflows/ci.yml) 
+-->
 
 Energy efficiency (EE) in a radio access network depends on both delivered
 traffic and the energy consumed by the gNB and its UEs. Minimizing power alone
