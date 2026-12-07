@@ -7,7 +7,7 @@
 Python models and research notes on energy-efficient radio access networks for 5G/6G,
 built from three reference papers and the 3GPP NR specifications as well.
 
-**Research prototype** The models are simplified and their outputs are illustrative, 
+**Research prototype:** The models are simplified and their outputs are illustrative, 
 not measurements. Nothing here is a 3GPP compliance implementation, and 3GPP has not 
 yet published 6G specifications: 6G radio is a Release 20 study,with normative work 
 planned for Release 21. Mechanisms taken from NR specifications are candidates for 6G, 
