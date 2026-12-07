@@ -1,0 +1,85 @@
+================================================================================================
+5G NR PUCCH LINK-BUDGET & ENERGY-EFFICIENCY OPTIMIZATION REPORT
+Illustrative estimates only; not a validated or standards-compliant model.
+Numerology: mu=1 (30 kHz SCS) | Symbol Duration: 35.71 us | gNB Rx: 64T64R
+================================================================================================
+
+>>> SMALL UCI (2-bit HARQ-ACK)
+------------------------------------------------------------------------------------------------
+Profile Name                      | Zone        |   P_tx |     SNR/Req |  Margin |  UE Energy | gNB Sleep | gNB UL kWh/yr
+------------------------------------------------------------------------------------------------
+PF1 Legacy (14-Sym Hopped)        | Cell-Center |   9.0dBm | +33.9/-17.2 | +51.2dB |  178.37 uJ |  0/14 sym |  560.6 (PASS)
+PF1 Legacy (14-Sym Hopped)        | Mid-Cell    |  23.0dBm | +30.9/-17.2 | +48.2dB |  399.41 uJ |  0/14 sym |  560.6 (PASS)
+PF1 Legacy (14-Sym Hopped)        | Cell-Edge   |  23.0dBm | +16.9/-17.2 | +34.2dB |  399.41 uJ |  0/14 sym |  560.6 (PASS)
+------------------------------------------------------------------------------------------------
+PF1 Compressed (4-Sym No-Hop)     | Cell-Center |   9.0dBm | +33.9/-10.0 | +43.9dB |   50.96 uJ | 10/14 sym |  241.5 (PASS)
+PF1 Compressed (4-Sym No-Hop)     | Mid-Cell    |  23.0dBm | +30.9/-10.0 | +40.9dB |  114.12 uJ | 10/14 sym |  241.5 (PASS)
+PF1 Compressed (4-Sym No-Hop)     | Cell-Edge   |  23.0dBm | +16.9/-10.0 | +26.9dB |  114.12 uJ | 10/14 sym |  241.5 (PASS)
+------------------------------------------------------------------------------------------------
+PF0 Ultra-Short (1-Sym No-Hop)    | Cell-Center |   9.0dBm |  +33.9/-1.7 | +35.6dB |   12.74 uJ | 13/14 sym |  145.8 (PASS)
+PF0 Ultra-Short (1-Sym No-Hop)    | Mid-Cell    |  23.0dBm |  +30.9/-1.7 | +32.6dB |   28.53 uJ | 13/14 sym |  145.8 (PASS)
+PF0 Ultra-Short (1-Sym No-Hop)    | Cell-Edge   |  23.0dBm |  +16.9/-1.7 | +18.6dB |   28.53 uJ | 13/14 sym |  145.8 (PASS)
+------------------------------------------------------------------------------------------------
+
+>>> LARGE UCI (24-bit HARQ+CSI)
+------------------------------------------------------------------------------------------------
+Profile Name                      | Zone        |   P_tx |     SNR/Req |  Margin |  UE Energy | gNB Sleep | gNB UL kWh/yr
+------------------------------------------------------------------------------------------------
+PF3 Legacy (1 PRB x 14 Sym Hop)   | Cell-Center |   9.0dBm |  +33.9/-3.7 | +37.6dB |  178.37 uJ |  0/14 sym |  560.6 (PASS)
+PF3 Legacy (1 PRB x 14 Sym Hop)   | Mid-Cell    |  23.0dBm |  +30.9/-3.7 | +34.6dB |  399.41 uJ |  0/14 sym |  560.6 (PASS)
+PF3 Legacy (1 PRB x 14 Sym Hop)   | Cell-Edge   |  23.0dBm |  +16.9/-3.7 | +20.6dB |  399.41 uJ |  0/14 sym |  560.6 (PASS)
+------------------------------------------------------------------------------------------------
+PF3 Freq-Expanded (4 PRB x 4 Sym) | Cell-Center |  15.0dBm |  +33.9/-4.6 | +38.5dB |   63.50 uJ | 10/14 sym |  241.5 (PASS)
+PF3 Freq-Expanded (4 PRB x 4 Sym) | Mid-Cell    |  23.0dBm |  +24.9/-4.6 | +29.5dB |  114.12 uJ | 10/14 sym |  241.5 (PASS)
+PF3 Freq-Expanded (4 PRB x 4 Sym) | Cell-Edge   |  23.0dBm |  +10.9/-4.6 | +15.5dB |  114.12 uJ | 10/14 sym |  241.5 (PASS)
+------------------------------------------------------------------------------------------------
+PF2 Short Wideband (8 PRB x 1 Sym) | Cell-Center |  18.0dBm |  +33.9/-0.6 | +34.5dB |   18.95 uJ | 13/14 sym |  145.8 (PASS)
+PF2 Short Wideband (8 PRB x 1 Sym) | Mid-Cell    |  23.0dBm |  +21.9/-0.6 | +22.5dB |   28.53 uJ | 13/14 sym |  145.8 (PASS)
+PF2 Short Wideband (8 PRB x 1 Sym) | Cell-Edge   |  23.0dBm |   +7.9/-0.6 |  +8.5dB |   28.53 uJ | 13/14 sym |  145.8 (PASS)
+------------------------------------------------------------------------------------------------
+
+================================================================================================
+KEY ENERGY SAVINGS SUMMARY AT MID-CELL (PL = 122 dB)
+================================================================================================
+1. Small UCI (PF1 Legacy -> PF1 4-Sym Compressed):
+   - UE Energy per UCI:   399.41 uJ -> 114.12 uJ (-71.4% UE energy)
+   - gNB Sleep Window:    0 -> 10 idle symbols/slot (-56.9% gNB UL energy)
+2. Small UCI (PF1 Legacy -> PF0 1-Sym Ultra-Short):
+   - UE Energy per UCI:   399.41 uJ -> 28.53 uJ (-92.9% UE energy)
+   - gNB Sleep Window:    0 -> 13 idle symbols/slot (-74.0% gNB UL energy)
+3. Large UCI (PF3 Legacy 1x14 -> PF3 Freq-Expanded 4x4):
+   - UE Energy per UCI:   399.41 uJ -> 114.12 uJ (-71.4% UE energy)
+   - gNB Sleep Window:    0 -> 10 idle symbols/slot (-56.9% gNB UL energy)
+4. Large UCI (PF3 Legacy 1x14 -> PF2 Wideband 8x1):
+   - UE Energy per UCI:   399.41 uJ -> 28.53 uJ (-92.9% UE energy)
+   - gNB Sleep Window:    0 -> 13 idle symbols/slot (-74.0% gNB UL energy)
+
+========================================================================================
+SPECTRUM GRID COMPARISON (14 OFDM SYMBOLS x 24 PRB SUBSET)
+Legend: [H1] = PUCCH Hop 1 | [H2] = PUCCH Hop 2 | [OP] = Optimized PUCCH | [zz] = gNB Sleep
+========================================================================================
+
+[A] LEGACY: PF3 Legacy (1 PRB x 14 Sym Hop) (1 PRB x 14 Sym, Hopping=True)
+PRB | S00 S01 S02 S03 S04 S05 S06 S07 S08 S09 S10 S11 S12 S13 
+--------------------------------------------------------------
+23  |  ..  ..  ..  ..  ..  ..  ..  H2  H2  H2  H2  H2  H2  H2 
+22  |  ..  ..  ..  ..  ..  ..  ..  ..  ..  ..  ..  ..  ..  .. 
+... |  ... (middle PRBs follow same pattern) ...
+12  |  ..  ..  ..  ..  ..  ..  ..  ..  ..  ..  ..  ..  ..  .. 
+... |  ... (middle PRBs follow same pattern) ...
+03  |  ..  ..  ..  ..  ..  ..  ..  ..  ..  ..  ..  ..  ..  .. 
+02  |  ..  ..  ..  ..  ..  ..  ..  ..  ..  ..  ..  ..  ..  .. 
+01  |  ..  ..  ..  ..  ..  ..  ..  ..  ..  ..  ..  ..  ..  .. 
+00  |  H1  H1  H1  H1  H1  H1  H1  ..  ..  ..  ..  ..  ..  .. 
+
+[B] OPTIMIZED: PF3 Freq-Expanded (4 PRB x 4 Sym) (4 PRB x 4 Sym, Hopping=False)
+PRB | S00 S01 S02 S03 S04 S05 S06 S07 S08 S09 S10 S11 S12 S13 
+--------------------------------------------------------------
+23  |  zz  zz  zz  zz  zz  zz  zz  zz  zz  zz  ..  ..  ..  .. 
+... |  ... (middle PRBs follow same pattern) ...
+12  |  zz  zz  zz  zz  zz  zz  zz  zz  zz  zz  ..  ..  ..  .. 
+... |  ... (middle PRBs follow same pattern) ...
+03  |  zz  zz  zz  zz  zz  zz  zz  zz  zz  zz  OP  OP  OP  OP 
+02  |  zz  zz  zz  zz  zz  zz  zz  zz  zz  zz  OP  OP  OP  OP 
+01  |  zz  zz  zz  zz  zz  zz  zz  zz  zz  zz  OP  OP  OP  OP 
+00  |  zz  zz  zz  zz  zz  zz  zz  zz  zz  zz  OP  OP  OP  OP 

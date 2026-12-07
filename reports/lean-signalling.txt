@@ -1,0 +1,28 @@
+IDLE-MODE SIGNALLING ENERGY VERSUS PERIODICITY
+Power model: 3GPP TR 38.864 clause 5.1, Category 1 Set 1 (deep sleep = 1).
+Burst per period (assumed): 2 ms downlink SSB/SIB1 + 1 ms PRACH reception.
+Paper reference: 77% saving at 160 ms versus 20 ms; 1280 ms uses about
+twice the deep-sleep energy (Ericsson white paper, pp. 7-8).
+
+Period ms  Avg power Sleep state   Saving  x deep
+       20      59.25 light sleep     0.0%   59.25
+       40      42.12 light sleep    28.9%   42.12
+       80      21.84 deep sleep     63.1%   21.84
+      160      11.42 deep sleep     80.7%   11.42
+      320       6.21 deep sleep     89.5%    6.21
+      640       3.60 deep sleep     93.9%    3.60
+     1280       2.30 deep sleep     96.1%    2.30
+
+Lean design in the node/carrier domain at a 160 ms period
+Signalling share  Avg power  Saving vs NR 20 ms
+            100%      11.42               80.7%
+             50%       6.21               89.5%
+             25%       3.60               93.9%
+
+Share of average power spent on idle-mode signalling
+Utilisation  20 ms: power  idle share  160 ms: power  idle share
+         0%          59.2      100.0%           11.4      100.0%
+         6%          72.5       76.8%           27.5       39.0%
+        20%         103.4       45.8%           65.1       14.0%
+        50%         169.6       17.5%          145.7        3.9%
+6% and 20% are the average NR and LTE resource utilisations the paper reports (p. 4).

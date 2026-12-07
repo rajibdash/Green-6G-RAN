@@ -1,0 +1,12 @@
+Always on:
+  DL/UL packets offered:   [375, 345]
+  DL/UL packets delivered: [375, 345]
+  DL/UL packets queued:    [0, 0]
+  gNB/UE energy units:     2273.75 / 841.00
+  Delivered packets/energy unit: 0.231
+Q-learning:
+  DL/UL packets offered:   [375, 345]
+  DL/UL packets delivered: [375, 345]
+  DL/UL packets queued:    [0, 0]
+  gNB/UE energy units:     1551.95 / 580.35
+  Delivered packets/energy unit: 0.338

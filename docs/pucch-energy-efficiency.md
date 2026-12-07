@@ -1,5 +1,14 @@
 # 5G NR PUCCH Energy Efficiency Optimization: Reducing OFDM Symbol Occupancy (Including PF1 & PF3)
 
+> Research notes only: numerical savings, deployment assumptions, and claims of
+> standards alignment in Sections 1-10 are hypotheses, not validated results.
+> The Python models use simplified assumptions and do not verify 3GPP compliance,
+> actual BLER, scheduling feasibility, or hardware sleep support. 3GPP has not
+> published a 6G PUCCH specification; the "6G" items in Sections 8-10 are
+> research proposals. Section 11 lists the mechanisms that NR specifications
+> define, with references and reproducible occupancy results. See the
+> [README](../README.md) and [design document](design.md) for model scope.
+
 ## 1. Executive Summary & Energy-Saving Mechanics
 
 In 5G New Radio (NR), the **Physical Uplink Control Channel (PUCCH)** carries Uplink Control Information (UCI), including Hybrid Automatic Repeat Request Acknowledgments (HARQ-ACK), Scheduling Requests (SR), and Channel State Information (CSI). By default, network deployments prioritize cell-edge coverage by configuring **Long PUCCH formats (PF1, PF3, and PF4)** 
@@ -252,3 +261,125 @@ keep the UE RF chain active and prevent gNB sleep transitions.
 
 
 
+
+## 11. Specified mechanisms for reducing PUCCH symbols in the mirrored edge regions
+
+PUCCH resources sit in two PRB regions at opposite edges of the uplink
+bandwidth part, mirrored about its centre, so that PUSCH keeps a contiguous
+block between them. This section lists every mechanism found in the NR
+specifications that reduces the OFDM symbols those regions occupy, and gives
+the occupancy that `green_6g_ran/pucch_symbol_reduction.py` computes for each.
+
+**Status.** These are NR mechanisms (Releases 15 to 18). 3GPP is studying 6G
+radio in Release 20 and plans normative specifications in Release 21; no 6G
+PUCCH specification exists, so the list is a set of candidates. The list
+covers what was found in TS 38.211, 38.212, 38.213, 38.214, 38.300 and 38.331
+and is not guaranteed to be exhaustive.
+
+### 11.1 Catalogue
+
+| # | Mechanism | NR reference | Effect on the edge regions | In the model |
+| --- | --- | --- | --- | --- |
+| 1 | Short formats PF0 and PF2 | TS 38.211 6.3.2.3, 6.3.2.5; TS 38.213 9.2.2; TS 38.331 `PUCCH-format0`, `PUCCH-format2` | 1-2 symbols instead of 4-14; PF2 widens to 1-16 PRBs | Slot layout |
+| 2 | Shorter long formats PF1, PF3 (and PF4) | TS 38.331 `nrofSymbols` 4..14; TS 38.211 6.3.2.4, 6.3.2.6 | 4 symbols instead of 14 for UEs that need a long format | Slot layout |
+| 3 | Common trailing start symbol | TS 38.331 `startingSymbolIndex` | Resources share the last symbols and spread over PRBs, so the occupied symbols coincide | Slot layout |
+| 4 | Cyclic-shift and cover-code multiplexing | TS 38.211 6.3.2.3, Table 6.3.2.4.1-1; TS 38.213 9.2.3; TS 38.331 `initialCyclicShift`, `timeDomainOCC` | More PF0/PF1 UEs per PRB, leaving room in the trailing symbols | Slot layout |
+| 5 | No intra-slot frequency hopping | TS 38.331 `intraSlotFrequencyHopping`; TS 38.213 9.2.1; TS 38.211 Tables 6.3.2.4.1-1, 6.4.1.3.3.2-1 | A resource stays in one region; 4-symbol PF3 needs 1 DM-RS symbol instead of 2; PF1 keeps all its cover codes | Slot layout |
+| 6 | No additional DM-RS on PF3/PF4 | TS 38.331 `additionalDMRS`; TS 38.211 Table 6.4.1.3.3.2-1 | 2 instead of 4 DM-RS symbols for 10-14 symbol resources, so more UCI per symbol | Slot layout |
+| 7 | UCI multiplexed on PUSCH | TS 38.213 9.3; TS 38.212 6.3.2 | A UE whose PUSCH overlaps its PUCCH sends no PUCCH | Slot layout |
+| 8 | PRB expansion at the configured code rate | TS 38.213 9.2.3, Table 9.2.5.2-1; TS 38.331 `nrofPRBs`, `maxCodeRate` | PF2/PF3 use the fewest PRBs that keep the code rate, trading PRBs for symbols | Always applied |
+| 9 | Longer scheduling-request periodicity | TS 38.213 9.2.4; TS 38.331 `SchedulingRequestResourceConfig` | Fewer slots contain SR resources | Occasion count |
+| 10 | Longer periodic CSI period, or aperiodic CSI on PUSCH | TS 38.214 5.2.1.4; TS 38.331 `CSI-ReportConfig` | Fewer slots contain CSI on PUCCH | Occasion count |
+| 11 | Repetition only where needed | TS 38.213 9.2.6; TS 38.331 `nrofSlots`, `pucch-RepetitionNrofSlots` (Rel-17) | A per-resource factor avoids repeating every PUCCH of the cell | Occasion count |
+| 12 | Cell DRX | TS 38.300 15.4.2.3 (Rel-18) | UEs send no SR in the cell DRX non-active duration | Occasion count |
+| 13 | DM-RS bundling over repetitions | TS 38.331 `DMRS-BundlingPUCCH-Config` (Rel-17) | Joint channel estimation can lower the repetitions needed | Listed only |
+| 14 | HARQ-ACK codebooks and spatial bundling | TS 38.213 9.1.2, 9.1.3; TS 38.331 `harq-ACK-SpatialBundlingPUCCH` | Several acknowledgements share one PUCCH; bundling shrinks the payload | Listed only |
+| 15 | HARQ-ACK and CSI in one PUCCH | TS 38.213 9.2.5.2; TS 38.331 `simultaneousHARQ-ACK-CSI` | Overlapping reports use one resource | Listed only |
+
+Checked on 7 December 2026 against an online rendering of the specifications
+(itecspec.com), not the 3GPP source documents: TS 38.211 Tables
+6.3.2.4.1-1 and 6.4.1.3.3.2-1, the PRB inequality of TS 38.213 9.2.3,
+`pucch-RepetitionNrofSlots` in TS 38.213 9.2.6, TS 38.300 15.4.2.3,
+`DMRS-BundlingPUCCH-Config` in TS 38.331, and the TR 38.864 power model. The
+remaining clause numbers and field names are cited from the specifications'
+structure and should be confirmed against the release in use.
+
+### 11.2 Scenario
+
+A 51-PRB bandwidth part with 6 PUCCH PRBs at each edge. One uplink slot
+carries 24 UEs with 2-bit UCI and 2 UEs with 24-bit UCI at `maxCodeRate`
+0.25. The baseline uses 14-symbol PF1 and PF3 with intra-slot hopping,
+additional DM-RS and at most 6 code-multiplexed UEs per PRB, filling each PRB
+across the slot. Six of the small-UCI UEs and one large-UCI UE also hold a
+PUSCH grant that the scheduler can place over their PUCCH symbols.
+
+### 11.3 Results
+
+Each mechanism applied alone to the baseline:
+
+| Plan | Lower region symbols | Upper region symbols | Occupied (either) | Free | PRBs | PRB-symbols | UE transmit symbols |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Baseline | 14 | 14 | 14 | 0 | 6 | 84 | 364 |
+| 1 Short formats | 10 | 2 | 10 | 4 | 10 | 28 | 28 |
+| 2 Shorter long formats | 12 | 12 | 14 | 0 | 6 | 40 | 104 |
+| 3 Trailing start symbol | 14 | 14 | 14 | 0 | 6 | 84 | 364 |
+| 4 Full code multiplexing | 14 | 14 | 14 | 0 | 4 | 42 | 364 |
+| 5 No hopping | 14 | 0 | 14 | 0 | 6 | 84 | 364 |
+| 6 No additional DM-RS | 14 | 14 | 14 | 0 | 6 | 84 | 364 |
+| 7 UCI on PUSCH | 14 | 14 | 14 | 0 | 4 | 56 | 266 |
+
+Combined profiles:
+
+| Profile | Mechanisms | Occupied | Free (contiguous) | PRBs | PRB-symbols | UE transmit symbols |
+| --- | --- | --- | --- | --- | --- | --- |
+| Compressed long formats | 2, 3, 4, 5 | 4 | 10 | 5 | 20 | 104 |
+| Short formats | 1, 3, 4, 5 | 3 | 11 | 12 | 28 | 28 |
+| Short formats with UCI on PUSCH | 1, 3, 4, 5, 7 | 2 | 12 | 11 | 16 | 20 |
+
+Periodic occasions at 30 kHz subcarrier spacing (2000 slots per second):
+
+| Configuration | Region symbols per second |
+| --- | --- |
+| SR on 1-symbol PF0, period 10 slots | 200 |
+| SR on 1-symbol PF0, period 80 slots | 25 |
+| SR, period 10 slots, cell DRX active 25% of the time | 50 |
+| Periodic CSI on 2-symbol PF2, period 20 slots | 200 |
+| Periodic CSI on 2-symbol PF2, period 160 slots | 25 |
+| 4-symbol PF1, period 10 slots, 2 repetitions | 1600 |
+| 4-symbol PF1, period 10 slots, no repetition | 800 |
+
+The full output, including maps of both regions, is in
+[../reports/pucch-symbol-occupancy.txt](../reports/pucch-symbol-occupancy.txt).
+
+### 11.4 What the results show
+
+- No single mechanism frees a symbol in this scenario except short formats.
+  Shorter long formats cut UE transmit symbols by 71% (364 to 104), but under
+  time-first packing the resources still cover all 14 symbols between them.
+- Alignment to a common trailing start symbol is what turns shorter resources
+  into free symbols: 10 contiguous symbols with compressed long formats, 11
+  with short formats.
+- Short formats free the most symbols and use twice the PRBs of the baseline
+  (12 against 6), because PF2 needs 5 PRBs for 24 bits at code rate 0.25.
+- Removing hopping empties the mirrored region and frees no symbols. Its
+  contribution is indirect: 2 PRBs instead of 3 for a 4-symbol PF3, and 24
+  instead of 12 PF1 UEs per PRB.
+- Removing additional DM-RS changes nothing here because the 14-symbol PF3
+  already fits one PRB. It matters when a payload is close to a PRB boundary.
+- The symbol reductions in the Section 6 table (13/14, 10/14 and 12/14 of the
+  symbols) are confirmed as arithmetic. Its energy percentages are not: this
+  model does not compute energy.
+
+### 11.5 Limits
+
+- Occupancy only. A free symbol is necessary for the base station to sleep in
+  it, not sufficient: PUSCH, SRS and PRACH in the same slot and hardware
+  transition times also decide.
+- No link budget. A resource 3.5 times shorter delivers 5.4 dB less energy per
+  UCI bit at the same power; UEs at maximum power cannot compensate. The
+  illustrative link models are `pucch_energy_optimization_sim.py` and
+  `pucch_energy_optimization_sim_tdd.py`.
+- Code-multiplexing capacities are orthogonality limits; delay spread and
+  near-far effects reduce the usable number.
+- One format per UCI size for all UEs; a real cell mixes formats by coverage.
+- PF4 and pi/2-BPSK are not modelled.

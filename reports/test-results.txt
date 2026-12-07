@@ -1,0 +1,35 @@
+test_simulation_reports (test_entrypoints.EntryPointTests.test_simulation_reports) ... ok
+test_carbon_and_telemetry_overhead_against_published_values (test_paper_models.ApplicationEnergyTests.test_carbon_and_telemetry_overhead_against_published_values) ... ok
+test_energy_is_shared_by_packet_count (test_paper_models.ApplicationEnergyTests.test_energy_is_shared_by_packet_count) ... ok
+test_scaling_factor_shifts_energy_without_creating_any (test_paper_models.ApplicationEnergyTests.test_scaling_factor_shifts_energy_without_creating_any) ... ok
+test_layered_combination (test_paper_models.EnergyDomainTests.test_layered_combination) ... ok
+test_pa_efficiency_and_invalid_input (test_paper_models.EnergyDomainTests.test_pa_efficiency_and_invalid_input) ... ok
+test_idle_power_falls_with_signalling_period (test_paper_models.LeanSignalingTests.test_idle_power_falls_with_signalling_period) ... ok
+test_silent_nodes_and_traffic_load (test_paper_models.LeanSignalingTests.test_silent_nodes_and_traffic_load) ... ok
+test_sleep_state_needs_a_gap_longer_than_its_transition (test_paper_models.LeanSignalingTests.test_sleep_state_needs_a_gap_longer_than_its_transition) ... ok
+test_compression_reduces_energy_and_creates_sleep (test_pucch.BasicPUCCHTests.test_compression_reduces_energy_and_creates_sleep) ... ok
+test_resource_elements_and_power_limited_link (test_pucch.BasicPUCCHTests.test_resource_elements_and_power_limited_link) ... ok
+test_invalid_resource_allocation_rejected (test_pucch.CarrierPUCCHTests.test_invalid_resource_allocation_rejected) ... ok
+test_resource_breakdown_and_compression_tradeoff (test_pucch.CarrierPUCCHTests.test_resource_breakdown_and_compression_tradeoff) ... ok
+test_special_slot_requires_correct_location_and_special_slot (test_pucch.CarrierPUCCHTests.test_special_slot_requires_correct_location_and_special_slot) ... ok
+test_baseline_fills_all_symbols_of_both_mirrored_regions (test_pucch_symbol_reduction.LayoutTests.test_baseline_fills_all_symbols_of_both_mirrored_regions) ... ok
+test_hopping_off_frees_the_mirrored_region_but_no_symbols (test_pucch_symbol_reduction.LayoutTests.test_hopping_off_frees_the_mirrored_region_but_no_symbols) ... ok
+test_invalid_resources_and_overfull_regions_are_rejected (test_pucch_symbol_reduction.LayoutTests.test_invalid_resources_and_overfull_regions_are_rejected) ... ok
+test_periodic_occasions (test_pucch_symbol_reduction.LayoutTests.test_periodic_occasions) ... ok
+test_short_formats_and_uci_on_pusch (test_pucch_symbol_reduction.LayoutTests.test_short_formats_and_uci_on_pusch) ... ok
+test_shorter_resources_free_symbols_only_when_aligned (test_pucch_symbol_reduction.LayoutTests.test_shorter_resources_free_symbols_only_when_aligned) ... ok
+test_pf1_cover_codes_and_pf3_dmrs_follow_ts_38_211_tables (test_pucch_symbol_reduction.SpecificationRuleTests.test_pf1_cover_codes_and_pf3_dmrs_follow_ts_38_211_tables) ... ok
+test_prb_count_keeps_the_configured_code_rate (test_pucch_symbol_reduction.SpecificationRuleTests.test_prb_count_keeps_the_configured_code_rate) ... ok
+test_both_ends_must_be_awake (test_simulation.SimulationTests.test_both_ends_must_be_awake) ... ok
+test_evaluation_conserves_packets_and_reuses_traffic (test_simulation.SimulationTests.test_evaluation_conserves_packets_and_reuses_traffic) ... ok
+test_learned_policy_compared_with_baseline (test_simulation.SimulationTests.test_learned_policy_compared_with_baseline) ... ok
+test_sleep_defers_both_directions (test_simulation.SimulationTests.test_sleep_defers_both_directions) ... ok
+test_training_is_reproducible (test_simulation.SimulationTests.test_training_is_reproducible) ... ok
+test_export_and_link_status (test_sweep.SweepTests.test_export_and_link_status) ... ok
+test_invalid_sweeps_are_rejected (test_sweep.SweepTests.test_invalid_sweeps_are_rejected) ... ok
+test_step_is_not_changed_to_force_endpoint (test_sweep.SweepTests.test_step_is_not_changed_to_force_endpoint) ... ok
+
+----------------------------------------------------------------------
+Ran 30 tests in 1.279s
+
+OK

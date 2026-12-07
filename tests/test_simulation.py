@@ -6,7 +6,7 @@ DESCRIPTION: Unit test code of simulation.py
 """
 
 import unittest
-import simulation
+from green_6g_ran import simulation
 
 class SimulationTests(unittest.TestCase):
     def test_sleep_defers_both_directions(self):

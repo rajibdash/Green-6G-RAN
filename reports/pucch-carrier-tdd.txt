@@ -1,0 +1,104 @@
+======================================================================================================================
+5G NR CARRIER-PARAMETERIZED PUCCH LINK BUDGET & ENERGY EFFICIENCY SIMULATION
+Illustrative estimates only; not a validated or standards-compliant model.
+======================================================================================================================
+
+>>> SCENARIO: Mid-Cell Macro (PL = 122 dB)
+    Carrier: C-Band 3.5GHz Massive MIMO (n78, 3.5 GHz) | SCS: 30 kHz (mu=1) | BWP: 273 PRBs
+    gNB Array: 64RX (Net Gain: +15.6 dB) | Noise/PRB: -114.9 dBm | Frame: DDDSU (2.5ms, S=10D:2G:2U)
+----------------------------------------------------------------------------------------------------------------------
+Configuration             | PRBxSym | DMRS% | Dur(ms) |   P_tx |  PAE% |     SNR/Req |    Margin |  UE(uJ) | UpPTS | gNB kWh/yr
+----------------------------------------------------------------------------------------------------------------------
+PF1 Legacy (14-sym Hop)   | 1x14    |  50.0 |  0.5000 |   19.0 |  29.7 |   27.5/-8.2 |  +35.7 OK |   176.7 |    NO |      508.1
+PF1 Opt (4-sym End-Slot)  | 1x4     |  50.0 |  0.1429 |   23.0 |  40.0 |   31.5/-1.5 |  +33.0 OK |    83.4 |    NO |      229.9
+PF0 Opt (1-sym UpPTS)     | 1x1     |   0.0 |  0.0357 |   23.0 |  40.0 |   31.5/ 2.2 |  +29.3 OK |    20.9 |   YES |      142.0
+PF3 Legacy (1PRB x 14sym) | 1x14    |  28.6 |  0.5000 |   21.0 |  34.5 |   29.5/-5.1 |  +34.6 OK |   225.6 |    NO |      508.1
+PF3 Opt (4PRB x 4sym)     | 4x4     |  25.0 |  0.1429 |   23.0 |  40.0 |   25.5/-4.9 |  +30.4 OK |    83.4 |    NO |      229.9
+PF2 Opt (8PRB x 1sym)     | 8x1     |  33.3 |  0.0357 |   23.0 |  40.0 |   22.5/-1.0 |  +23.4 OK |    20.9 |   YES |      142.0
+----------------------------------------------------------------------------------------------------------------------
+    [SAVINGS SUMMARY] PF1 (14sym -> 4sym): UE Energy +52.8% | gNB UL Energy +54.8%  ||  PF3 (1x14 -> 4x4): UE Energy +63.0% | gNB UL Energy +54.8%
+
+>>> SCENARIO: Cell-Edge Macro (PL = 136 dB)
+    Carrier: C-Band 3.5GHz Massive MIMO (n78, 3.5 GHz) | SCS: 30 kHz (mu=1) | BWP: 273 PRBs
+    gNB Array: 64RX (Net Gain: +15.6 dB) | Noise/PRB: -114.9 dBm | Frame: DDDSU (2.5ms, S=10D:2G:2U)
+----------------------------------------------------------------------------------------------------------------------
+Configuration             | PRBxSym | DMRS% | Dur(ms) |   P_tx |  PAE% |     SNR/Req |    Margin |  UE(uJ) | UpPTS | gNB kWh/yr
+----------------------------------------------------------------------------------------------------------------------
+PF1 Legacy (14-sym Hop)   | 1x14    |  50.0 |  0.5000 |   23.0 |  40.0 |   17.5/-8.2 |  +25.6 OK |   291.9 |    NO |      508.1
+PF1 Opt (4-sym End-Slot)  | 1x4     |  50.0 |  0.1429 |   23.0 |  40.0 |   17.5/-1.5 |  +19.0 OK |    83.4 |    NO |      229.9
+PF0 Opt (1-sym UpPTS)     | 1x1     |   0.0 |  0.0357 |   23.0 |  40.0 |   17.5/ 2.2 |  +15.3 OK |    20.9 |   YES |      142.0
+PF3 Legacy (1PRB x 14sym) | 1x14    |  28.6 |  0.5000 |   23.0 |  40.0 |   17.5/-5.1 |  +22.6 OK |   291.9 |    NO |      508.1
+PF3 Opt (4PRB x 4sym)     | 4x4     |  25.0 |  0.1429 |   23.0 |  40.0 |   11.5/-4.9 |  +16.4 OK |    83.4 |    NO |      229.9
+PF2 Opt (8PRB x 1sym)     | 8x1     |  33.3 |  0.0357 |   23.0 |  40.0 |    8.5/-1.0 |   +9.4 OK |    20.9 |   YES |      142.0
+----------------------------------------------------------------------------------------------------------------------
+    [SAVINGS SUMMARY] PF1 (14sym -> 4sym): UE Energy +71.4% | gNB UL Energy +54.8%  ||  PF3 (1x14 -> 4x4): UE Energy +71.4% | gNB UL Energy +54.8%
+
+>>> SCENARIO: 8T8R Mid-Cell (PL = 124 dB)
+    Carrier: C-Band 3.5GHz 8T8R Macro (n78, 3.5 GHz) | SCS: 30 kHz (mu=1) | BWP: 106 PRBs
+    gNB Array: 8RX (Net Gain: +7.5 dB) | Noise/PRB: -114.9 dBm | Frame: DDDDDDDSUU (5ms, S=6D:4G:4U)
+----------------------------------------------------------------------------------------------------------------------
+Configuration             | PRBxSym | DMRS% | Dur(ms) |   P_tx |  PAE% |     SNR/Req |    Margin |  UE(uJ) | UpPTS | gNB kWh/yr
+----------------------------------------------------------------------------------------------------------------------
+PF1 Legacy (14-sym Hop)   | 1x14    |  50.0 |  0.5000 |   21.0 |  34.5 |   19.5/-8.2 |  +27.6 OK |   225.6 |    NO |      136.7
+PF1 Opt (4-sym End-Slot)  | 1x4     |  50.0 |  0.1429 |   23.0 |  40.0 |   21.5/-1.5 |  +23.0 OK |    83.4 |   YES |       68.9
+PF0 Opt (1-sym UpPTS)     | 1x1     |   0.0 |  0.0357 |   23.0 |  40.0 |   21.5/ 2.2 |  +19.3 OK |    20.9 |   YES |       47.5
+PF3 Legacy (1PRB x 14sym) | 1x14    |  28.6 |  0.5000 |   23.0 |  40.0 |   21.5/-5.1 |  +26.5 OK |   291.9 |    NO |      136.7
+PF3 Opt (4PRB x 4sym)     | 4x4     |  25.0 |  0.1429 |   23.0 |  40.0 |   15.4/-4.9 |  +20.4 OK |    83.4 |   YES |       68.9
+PF2 Opt (8PRB x 1sym)     | 8x1     |  33.3 |  0.0357 |   23.0 |  40.0 |   12.4/-1.0 |  +13.4 OK |    20.9 |   YES |       47.5
+----------------------------------------------------------------------------------------------------------------------
+    [SAVINGS SUMMARY] PF1 (14sym -> 4sym): UE Energy +63.0% | gNB UL Energy +49.6%  ||  PF3 (1x14 -> 4x4): UE Energy +71.4% | gNB UL Energy +49.6%
+
+>>> SCENARIO: FDD 4T4R Cell-Edge (PL = 128 dB)
+    Carrier: Low/Mid FDD 2.1GHz 4T4R (n1, 2.1 GHz) | SCS: 15 kHz (mu=0) | BWP: 106 PRBs
+    gNB Array: 4RX (Net Gain: +5.0 dB) | Noise/PRB: -118.4 dBm | Frame: FDD Paired UL (1ms, 14 UL syms)
+----------------------------------------------------------------------------------------------------------------------
+Configuration             | PRBxSym | DMRS% | Dur(ms) |   P_tx |  PAE% |     SNR/Req |    Margin |  UE(uJ) | UpPTS | gNB kWh/yr
+----------------------------------------------------------------------------------------------------------------------
+PF1 Legacy (14-sym Hop)   | 1x14    |  50.0 |  1.0000 |   22.0 |  37.1 |   17.5/-8.2 |  +25.6 OK |   512.1 |    NO |      297.8
+PF1 Opt (4-sym End-Slot)  | 1x4     |  50.0 |  0.2857 |   23.0 |  40.0 |   18.5/-1.5 |  +20.0 OK |   166.8 |    NO |      155.2
+PF0 Opt (1-sym UpPTS)     | 1x1     |   0.0 |  0.0714 |   23.0 |  40.0 |   18.5/ 2.2 |  +16.3 OK |    41.7 |    NO |      110.1
+PF3 Legacy (1PRB x 14sym) | 1x14    |  28.6 |  1.0000 |   23.0 |  40.0 |   18.5/-5.1 |  +23.5 OK |   583.8 |    NO |      297.8
+PF3 Opt (4PRB x 4sym)     | 4x4     |  25.0 |  0.2857 |   23.0 |  40.0 |   12.4/-4.9 |  +17.4 OK |   166.8 |    NO |      155.2
+PF2 Opt (8PRB x 1sym)     | 8x1     |  33.3 |  0.0714 |   23.0 |  40.0 |    9.4/-1.0 |  +10.4 OK |    41.7 |    NO |      110.1
+----------------------------------------------------------------------------------------------------------------------
+    [SAVINGS SUMMARY] PF1 (14sym -> 4sym): UE Energy +67.4% | gNB UL Energy +47.9%  ||  PF3 (1x14 -> 4x4): UE Energy +71.4% | gNB UL Energy +47.9%
+
+
+================================================================================================
+SPECTRUM PRB GRID COMPARISON: LEGACY HOPPING VS. ENERGY-OPTIMIZED END-OF-SLOT PACKING
+Legend: [1]=PF1  [3]=PF3  [0]=PF0  [2]=PF2  [.] = Idle PRB (gNB Micro-Sleep Window)
+================================================================================================
+
+[A] LEGACY CONFIGURATION (14 Symbols Active -> 0 Micro-Sleep Symbols):
+PRB \ Sym | S00 S01 S02 S03 S04 S05 S06 S07 S08 S09 S10 S11 S12 S13 | Status
+----------------------------------------------------------------------------
+PRB 00    |  1   1   1   1   1   1   1   .   .   .   .   .   .   .  | Hopped PF1/PF3
+PRB 01    |  3   3   3   3   3   3   3   .   .   .   .   .   .   .  | Hopped PF1/PF3
+PRB 02    |  .   .   .   .   .   .   .   .   .   .   .   .   .   .  | Idle PRB
+PRB 03    |  .   .   .   .   .   .   .   .   .   .   .   .   .   .  | Idle PRB
+PRB 04    |  .   .   .   .   .   .   .   .   .   .   .   .   .   .  | Idle PRB
+PRB 05    |  .   .   .   .   .   .   .   .   .   .   .   .   .   .  | Idle PRB
+PRB 06    |  .   .   .   .   .   .   .   .   .   .   .   .   .   .  | Idle PRB
+PRB 07    |  .   .   .   .   .   .   .   .   .   .   .   .   .   .  | Idle PRB
+PRB 08    |  .   .   .   .   .   .   .   .   .   .   .   .   .   .  | Idle PRB
+PRB 09    |  .   .   .   .   .   .   .   .   .   .   .   .   .   .  | Idle PRB
+PRB 10    |  .   .   .   .   .   .   .   3   3   3   3   3   3   3  | Hopped PF1/PF3
+PRB 11    |  .   .   .   .   .   .   .   1   1   1   1   1   1   1  | Hopped PF1/PF3
+
+[B] ENERGY-OPTIMIZED CONFIGURATION (Sym 0-9 gNB Micro-Sleep; Sym 10-13 Packed):
+PRB \ Sym | S00 S01 S02 S03 S04 S05 S06 S07 S08 S09 S10 S11 S12 S13 | Status
+----------------------------------------------------------------------------
+PRB 00    |  .   .   .   .   .   .   .   .   .   .   1   1   1   1  | PF1 Opt (4 sym, 24 UEs)
+PRB 01    |  .   .   .   .   .   .   .   .   .   .   3   3   3   3  | PF3 Opt (4 PRB x 4 sym)
+PRB 02    |  .   .   .   .   .   .   .   .   .   .   3   3   3   3  | PF3 Opt (4 PRB x 4 sym)
+PRB 03    |  .   .   .   .   .   .   .   .   .   .   3   3   3   3  | PF3 Opt (4 PRB x 4 sym)
+PRB 04    |  .   .   .   .   .   .   .   .   .   .   3   3   3   3  | PF3 Opt (4 PRB x 4 sym)
+PRB 05    |  .   .   .   .   .   .   .   .   .   .   .   .   .   2  | PF2 Opt (6 PRB x 1 sym)
+PRB 06    |  .   .   .   .   .   .   .   .   .   .   .   .   .   2  | PF2 Opt (6 PRB x 1 sym)
+PRB 07    |  .   .   .   .   .   .   .   .   .   .   .   .   .   2  | PF2 Opt (6 PRB x 1 sym)
+PRB 08    |  .   .   .   .   .   .   .   .   .   .   .   .   .   2  | PF2 Opt (6 PRB x 1 sym)
+PRB 09    |  .   .   .   .   .   .   .   .   .   .   .   .   .   2  | PF2 Opt (6 PRB x 1 sym)
+PRB 10    |  .   .   .   .   .   .   .   .   .   .   .   .   .   2  | PF2 Opt (6 PRB x 1 sym)
+PRB 11    |  .   .   .   .   .   .   .   .   .   .   .   .   .   0  | PF0 Opt (1 PRB x 1 sym)
+
+Illustration: Symbols S00-S09 are assumed idle and available for micro-sleep.

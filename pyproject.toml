@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "green-6g-ran"
+version = "0.1.0"
+description = "Illustrative radio access network energy simulations"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "GPL-3.0-only"
+license-files = ["LICENSE"]
+authors = [{name = "Rajib Dash"}]
+dependencies = []
+
+[project.optional-dependencies]
+sweep = ["numpy>=1.23", "pandas>=1.5"]
+
+[project.scripts]
+green6g-traffic = "green_6g_ran.simulation:main"
+green6g-pucch = "green_6g_ran.pucch_energy_optimization_sim:run_full_analysis"
+green6g-pucch-tdd = "green_6g_ran.pucch_energy_optimization_sim_tdd:run_full_study"
+green6g-pucch-symbols = "green_6g_ran.pucch_symbol_reduction:main"
+green6g-lean = "green_6g_ran.lean_signaling:main"
+green6g-domains = "green_6g_ran.energy_domains:main"
+green6g-app-energy = "green_6g_ran.app_energy:main"
+green6g-sweep = "green_6g_ran.autocsvexport:main"
+
+[tool.setuptools.packages.find]
+include = ["green_6g_ran*"]

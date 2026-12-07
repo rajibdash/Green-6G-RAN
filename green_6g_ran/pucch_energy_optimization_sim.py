@@ -66,9 +66,11 @@ C. UE & gNB Energy Consumption Model:
 --------------------------------------------------------------------------------
 3. HOW TO RUN
 --------------------------------------------------------------------------------
-Requires only standard Python 3.8+ (uses built-in `math`, `dataclasses`, `typing`).
-Execute directly:
-    python pucch_energy_optimization_sim.py
+Requires Python 3.12+ and only the standard library.
+Run as a package module:
+    python -m green_6g_ran.pucch_energy_optimization_sim
+The formulas are illustrative approximations, not a standards-compliance
+implementation or a validated prediction of measured performance.
 ================================================================================
 """
 
@@ -432,6 +434,7 @@ def run_full_analysis():
 
     print("=" * 96)
     print("5G NR PUCCH LINK-BUDGET & ENERGY-EFFICIENCY OPTIMIZATION REPORT")
+    print("Illustrative estimates only; not a validated or standards-compliant model.")
     print(f"Numerology: mu={numerology.mu} ({numerology.scs_khz:.0f} kHz SCS) | "
           f"Symbol Duration: {numerology.symbol_duration_us:.2f} us | "
           f"gNB Rx: {node.gnb_rx_antennas}T{node.gnb_rx_antennas}R")

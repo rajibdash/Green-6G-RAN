@@ -1,0 +1,32 @@
+FOUR-DOMAIN ENERGY-SAVING TAXONOMY
+Data: Shaibu et al., ICT Express 12 (2026), Tables 5, 6 and 9.
+
+Domain     Mechanism                           Saving Complexity  3GPP status
+time       DRX/DTX                             15-25% Low         not classified in Table 6
+time       SSB/SIB1 on-demand                  10-20% Low-Medium  Rel-19 standardized
+time       WUS/LP-WUR                          20-30% Medium      Rel-19 standardized
+frequency  BWP switching                       10-20% Low         Rel-19 enhancement
+frequency  Carrier activation/deactivation     15-25% Medium      not classified in Table 6
+frequency  Partial CSI feedback                 5-15% Low         not classified in Table 6
+spatial    Dynamic spatial adaptation          20-30% Medium      Rel-20 coordination under study
+spatial    Beam adaptation                     15-25% High        not classified in Table 6
+spatial    Cell-free massive MIMO              20-35% High        not classified in Table 6
+power      PA efficiency (Doherty/ET)          20-30% High        not classified in Table 6
+power      Dynamic power control               15-25% Medium      not classified in Table 6
+power      Intelligent power sharing           10-20% High        not classified in Table 6
+
+Layered what-if (one mechanism per domain, multiplicative across domains)
+Domains deployed                    Low bound  High bound
+time                                   20.0%       30.0% 
+time + frequency                       32.0%       47.5% 
+time + frequency + spatial             45.6%       65.9%*
+time + frequency + spatial + power     56.5%*      76.1%*
+* reaches the 50% reduction the survey cites as the 6G target.
+
+PA supply power for equal RF output (Table 9 efficiencies)
+40% -> 65% efficiency: 38.5% less PA supply power
+50% -> 80% efficiency: 37.5% less PA supply power
+
+Site power budget (Section 8.2)
+10 kW -> 7 kW requires a 30% site reduction
+10 kW -> 5 kW requires a 50% site reduction

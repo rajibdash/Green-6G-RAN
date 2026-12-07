@@ -73,6 +73,10 @@ parameter models, it explicitly models how fundamental RAN deployment choices:
        proportional to active TRX count and idle symbol duration.
        e.g., SBPS and SBPR features are supported for Radio in DL transmission, but 
        gNB side Symbol level micro-sleep TX not supported.
+
+Run with: python -m green_6g_ran.pucch_energy_optimization_sim_tdd
+The formulas are illustrative approximations, not a standards-compliance
+implementation or a validated prediction of measured performance.
 ================================================================================
 """
 
@@ -326,7 +330,11 @@ class CarrierPUCCHSimulator:
         ue_energy_uj = ue_total_power_w * tx_duration_s * 1e6
 
         # 4. gNB micro-sleep opportunity & annualized cell-level UL energy
-        fits_in_special_uppts = (cfg.n_symbols <= self.tdd.special_slot_ul_syms)
+        fits_in_special_uppts = (
+            self.tdd.special_slots_per_period > 0
+            and cfg.start_symbol >= 14 - self.tdd.special_slot_ul_syms
+            and cfg.start_symbol + cfg.n_symbols <= 14
+        )
         idle_symbols_per_slot = 14 - cfg.n_symbols
         ramp_overhead_syms = 0.5 if idle_symbols_per_slot >= 2 else 0.0
         effective_sleep_syms = max(0.0, idle_symbols_per_slot - ramp_overhead_syms)
@@ -560,7 +568,7 @@ def render_prb_grid_comparison() -> str:
             status = "PF0 Opt (1 PRB x 1 sym)"
         lines.append(f"PRB {prb:02d}    | " + " ".join(row) + f" | {status}")
 
-    lines.append("\nResult: Symbols S00-S09 (71.4% of slot) have ZERO active UL transmissions -> gNB enters micro-sleep.")
+    lines.append("\nIllustration: Symbols S00-S09 are assumed idle and available for micro-sleep.")
     return "\n".join(lines)
 
 
@@ -578,6 +586,7 @@ def run_full_study() -> None:
 
     print("=" * 118)
     print("5G NR CARRIER-PARAMETERIZED PUCCH LINK BUDGET & ENERGY EFFICIENCY SIMULATION")
+    print("Illustrative estimates only; not a validated or standards-compliant model.")
     print("=" * 118)
 
     for carrier, tdd, pl_db, scenario_title in scenarios:

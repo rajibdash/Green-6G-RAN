@@ -1,0 +1,151 @@
+PUCCH OFDM-SYMBOL OCCUPANCY IN THE MIRRORED BAND-EDGE REGIONS
+Mechanisms are defined by NR specifications; 3GPP has not yet specified
+a 6G PUCCH, so they are candidates rather than 6G requirements.
+Occupancy only: no link budget, BLER or hardware sleep is evaluated.
+
+Scenario: 51-PRB BWP, 6 PUCCH PRBs per edge; 24 UEs with 2-bit UCI and 2 UEs with 24-bit UCI;
+6 and 1 of them hold a PUSCH grant; maxCodeRate 0.25.
+Columns: resources, UEs on PUCCH, occupied symbols in the lower and upper
+region and in either, free symbols, longest free run, PRBs used,
+PRB-symbols used, sum of UE transmit symbols.
+
+1. Each slot-layout mechanism applied alone to the baseline
+Plan                                       Res  UEs  Lower  Upper  Occupied  Free  Run  PRBs  PRB-sym  UE-sym
+Coverage-first baseline                      6   26     14     14        14     0    0     6       84     364
+Short formats PF0/PF2                       10   26     10      2        10     4    4    10       28      28
+Shorter long formats PF1/PF3                 6   26     12     12        14     0    0     6       40     104
+Common trailing start symbol                 6   26     14     14        14     0    0     6       84     364
+Cyclic-shift and cover-code multiplexing     3   26     14     14        14     0    0     4       42     364
+No intra-slot frequency hopping              6   26     14      0        14     0    0     6       84     364
+No additional DM-RS on PF3                   6   26     14     14        14     0    0     6       84     364
+UCI multiplexed on PUSCH                     4   19     14     14        14     0    0     4       56     266
+
+2. Combined profiles
+Plan                                       Res  UEs  Lower  Upper  Occupied  Free  Run  PRBs  PRB-sym  UE-sym
+Coverage-first baseline                      6   26     14     14        14     0    0     6       84     364
+Compressed long formats                      3   26      4      0         4    10   10     5       20     104
+Short formats                               10   26      3      2         3    11   11    12       28      28
+Short formats + UCI on PUSCH                 7   19      2      1         2    12   12    11       16      20
+
+3. Periodic PUCCH occasions (30 kHz subcarrier spacing, 2000 slots/s)
+Configuration                                         Region symbols/s
+SR on 1-symbol PF0, period 10 slots                              200.0
+SR on 1-symbol PF0, period 80 slots                               25.0
+SR, period 10 slots, cell DRX active 25% of time                  50.0
+Periodic CSI on 2-symbol PF2, period 20 slots                    200.0
+Periodic CSI on 2-symbol PF2, period 160 slots                    25.0
+4-symbol PF1, period 10 slots, 2 repetitions                    1600.0
+4-symbol PF1, period 10 slots, no repetition                     800.0
+
+4. Mechanism catalogue
+- Short formats PF0/PF2 [slot]
+    1-2 symbols instead of 4-14; PF2 widens to 1-16 PRBs.
+    TS 38.211 6.3.2.3, 6.3.2.5; TS 38.213 9.2.2; TS 38.331 PUCCH-format0/2
+- Shorter long formats PF1/PF3 [slot]
+    nrofSymbols 4 instead of 14 for UEs that still need a long format.
+    TS 38.331 PUCCH-format1/3 nrofSymbols (4..14); TS 38.211 6.3.2.4, 6.3.2.6
+- Common trailing start symbol [slot]
+    Resources share the last symbols of the slot and spread over PRBs.
+    TS 38.331 PUCCH-Resource startingSymbolIndex
+- Cyclic-shift and cover-code multiplexing [slot]
+    More PF0/PF1 UEs share one PRB, leaving room in the trailing symbols.
+    TS 38.211 6.3.2.3, Table 6.3.2.4.1-1; TS 38.213 9.2.3; TS 38.331 initialCyclicShift, timeDomainOCC
+- No intra-slot frequency hopping [slot]
+    A resource stays in one region; 4-symbol PF3 needs 1 DM-RS symbol, not 2, and PF1 keeps all its cover codes.
+    TS 38.331 intraSlotFrequencyHopping; TS 38.213 9.2.1; TS 38.211 Tables 6.3.2.4.1-1, 6.4.1.3.3.2-1
+- No additional DM-RS on PF3 [slot]
+    2 instead of 4 DM-RS symbols for 10-14 symbol resources.
+    TS 38.331 PUCCH-FormatConfig additionalDMRS; TS 38.211 Table 6.4.1.3.3.2-1
+- UCI multiplexed on PUSCH [slot]
+    A UE whose PUSCH overlaps its PUCCH sends the UCI on PUSCH and no PUCCH.
+    TS 38.213 9.3; TS 38.212 6.3.2
+- PRB expansion at the configured code rate [sizing]
+    PF2/PF3 use the fewest PRBs that keep the code rate, trading PRBs for symbols.
+    TS 38.213 9.2.3, Table 9.2.5.2-1; TS 38.331 nrofPRBs, maxCodeRate
+- Longer scheduling-request periodicity [occasions]
+    Fewer slots contain SR resources.
+    TS 38.213 9.2.4; TS 38.331 SchedulingRequestResourceConfig periodicityAndOffset
+- Longer periodic CSI period, or aperiodic CSI on PUSCH [occasions]
+    Fewer slots contain CSI on PUCCH.
+    TS 38.214 5.2.1.4; TS 38.331 CSI-ReportConfig reportConfigType
+- Repetition only where needed [occasions]
+    A per-resource repetition factor avoids repeating every PUCCH of the cell.
+    TS 38.213 9.2.6; TS 38.331 nrofSlots, pucch-RepetitionNrofSlots (Rel-17)
+- Cell DRX (Rel-18) [occasions]
+    UEs send no SR during the cell DRX non-active duration.
+    TS 38.300 15.4.2.3
+- DM-RS bundling over repetitions (Rel-17) [not modelled]
+    Joint channel estimation can lower the repetitions needed for coverage.
+    TS 38.331 DMRS-BundlingPUCCH-Config
+- HARQ-ACK codebooks and spatial bundling [not modelled]
+    Several PDSCH acknowledgements share one PUCCH; bundling shrinks the payload.
+    TS 38.213 9.1.2, 9.1.3; TS 38.331 harq-ACK-SpatialBundlingPUCCH
+- HARQ-ACK and CSI in one PUCCH [not modelled]
+    Overlapping HARQ-ACK and CSI are multiplexed in a single resource.
+    TS 38.213 9.2.5.2; TS 38.331 simultaneousHARQ-ACK-CSI
+
+5. Region maps (digit = PUCCH format, . = free)
+
+Coverage-first baseline
+symbol  | 0 1 2 3 4 5 6 7 8 9 0 1 2 3
+PRB  50 | 3 3 3 3 3 3 3 3 3 3 3 3 3 3
+PRB  49 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1
+PRB  48 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1
+PRB  47 | . . . . . . . . . . . . . .
+PRB  46 | . . . . . . . . . . . . . .
+PRB  45 | . . . . . . . . . . . . . .
+    ... | (PRBs between the regions: PUSCH)
+PRB   5 | . . . . . . . . . . . . . .
+PRB   4 | . . . . . . . . . . . . . .
+PRB   3 | . . . . . . . . . . . . . .
+PRB   2 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1
+PRB   1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1
+PRB   0 | 3 3 3 3 3 3 3 3 3 3 3 3 3 3
+
+Compressed long formats
+symbol  | 0 1 2 3 4 5 6 7 8 9 0 1 2 3
+PRB  50 | . . . . . . . . . . . . . .
+PRB  49 | . . . . . . . . . . . . . .
+PRB  48 | . . . . . . . . . . . . . .
+PRB  47 | . . . . . . . . . . . . . .
+PRB  46 | . . . . . . . . . . . . . .
+PRB  45 | . . . . . . . . . . . . . .
+    ... | (PRBs between the regions: PUSCH)
+PRB   5 | . . . . . . . . . . . . . .
+PRB   4 | . . . . . . . . . . 1 1 1 1
+PRB   3 | . . . . . . . . . . 3 3 3 3
+PRB   2 | . . . . . . . . . . 3 3 3 3
+PRB   1 | . . . . . . . . . . 3 3 3 3
+PRB   0 | . . . . . . . . . . 3 3 3 3
+
+Short formats
+symbol  | 0 1 2 3 4 5 6 7 8 9 0 1 2 3
+PRB  50 | . . . . . . . . . . . . 2 2
+PRB  49 | . . . . . . . . . . . . 2 2
+PRB  48 | . . . . . . . . . . . . 2 2
+PRB  47 | . . . . . . . . . . . . 2 2
+PRB  46 | . . . . . . . . . . . . 2 2
+PRB  45 | . . . . . . . . . . . . 0 0
+    ... | (PRBs between the regions: PUSCH)
+PRB   5 | . . . . . . . . . . . . 0 0
+PRB   4 | . . . . . . . . . . . . 2 2
+PRB   3 | . . . . . . . . . . . 0 2 2
+PRB   2 | . . . . . . . . . . . 0 2 2
+PRB   1 | . . . . . . . . . . . 0 2 2
+PRB   0 | . . . . . . . . . . . 0 2 2
+
+Short formats + UCI on PUSCH
+symbol  | 0 1 2 3 4 5 6 7 8 9 0 1 2 3
+PRB  50 | . . . . . . . . . . . . . 0
+PRB  49 | . . . . . . . . . . . . . 0
+PRB  48 | . . . . . . . . . . . . . 0
+PRB  47 | . . . . . . . . . . . . . 0
+PRB  46 | . . . . . . . . . . . . . 0
+PRB  45 | . . . . . . . . . . . . . .
+    ... | (PRBs between the regions: PUSCH)
+PRB   5 | . . . . . . . . . . . . . 0
+PRB   4 | . . . . . . . . . . . . 2 2
+PRB   3 | . . . . . . . . . . . . 2 2
+PRB   2 | . . . . . . . . . . . . 2 2
+PRB   1 | . . . . . . . . . . . . 2 2
+PRB   0 | . . . . . . . . . . . . 2 2

@@ -6,7 +6,6 @@ An Illustrative DL/UL power-saving simulation,
 not a 3GPP compliance protocol model.
 """
 
-# Description needed, what simulation is doing and outcome?
 import random
 
 # (gNB awake, UE awake); both must be awake to deliver traffic.

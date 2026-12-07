@@ -2,11 +2,7 @@
 
 """
 AUTHOR: Rajib Dash
-PURPOSE: Automated CSV generation script across the 95 dB to 145 dB 
-         path-loss sweep, alongside the standard link-budget 
-         calculations. It can be integrated to main Python file used
-         in this repo. File restructuring will be done later once things 
-         are locally tested. 
+PURPOSE: Generate a path-loss sweep and export its link budget to CSV.
 """
 import os
 from datetime import datetime
@@ -31,17 +27,24 @@ def run_path_loss_sweep(
     filename: str | None = None,
 ) -> pd.DataFrame:
     """
-    Runs a continuous path-loss sweep and automatically exports results to CSV.
+    Run a path-loss sweep and export the results to CSV.
+
+    The upper bound is included only when it falls on the requested step.
     """
+    values = (bandwidth_hz, pl_start_db, pl_end_db, pl_step_db)
+    if not all(np.isfinite(value) for value in values):
+        raise ValueError("Bandwidth and sweep bounds/step must be finite.")
+    if bandwidth_hz <= 0 or pl_step_db <= 0 or pl_start_db > pl_end_db:
+        raise ValueError("Bandwidth and step must be positive and start must not exceed end.")
     # 1. Core System Constants
     eirp_dbm = tx_power_dbm + tx_gain_dbi - tx_cable_loss_db
     thermal_noise_dbm = -174.0 + 10.0 * np.log10(bandwidth_hz)
     noise_floor_dbm = thermal_noise_dbm + noise_figure_db
     rx_sensitivity_dbm = noise_floor_dbm + required_snr_db
 
-    # 2. Continuous Path-Loss Vector (inclusive of upper bound)
-    num_steps = int(round((pl_end_db - pl_start_db) / pl_step_db)) + 1
-    path_losses = np.linspace(pl_start_db, pl_end_db, num_steps)
+    # 2. Path-loss vector at the requested step, up to the upper bound.
+    num_steps = int(np.floor((pl_end_db - pl_start_db) / pl_step_db + 1e-10)) + 1
+    path_losses = pl_start_db + np.arange(num_steps) * pl_step_db
 
     # 3. Vectorized Link Budget Evaluation
     rx_power_dbm = eirp_dbm - path_losses + rx_gain_dbi - rx_cable_loss_db
@@ -92,10 +95,9 @@ def run_path_loss_sweep(
     return df
 
 
+def main() -> None:
+    run_path_loss_sweep()
+
+
 if __name__ == "__main__":
-    sweep_df = run_path_loss_sweep(
-        pl_start_db=95.0,
-        pl_end_db=145.0,
-        pl_step_db=0.5,
-        filename="path_loss_sweep_95_to_145dB.csv",
-    )
+    main()
