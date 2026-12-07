@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+
 """Tests for PUCCH symbol occupancy in the mirrored band-edge regions.
 
 Author: Rajib Dash
