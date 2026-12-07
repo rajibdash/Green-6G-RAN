@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+
 """OFDM-symbol occupancy of the mirrored band-edge PUCCH regions.
 
 Author: Rajib Dash
