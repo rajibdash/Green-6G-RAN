@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+
 """End-to-end tests: every command prints its report and every file runs directly.
 
 Author: Rajib Dash
